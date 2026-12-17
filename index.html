@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b45">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Rooted Meals</title>
+<style>
+:root{--green:#2f6b45;--light:#eef3e8;--cream:#fbf8ef;--ink:#19372a;--muted:#718078;--card:#fffdf8;--line:#e4e5dc;--red:#a33a32}
+*{box-sizing:border-box}body{margin:0;background:#e8ebe4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.app{max-width:760px;margin:auto;min-height:100vh;background:var(--cream);padding-bottom:90px}
+header{padding:22px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}.logo{font-family:Georgia,serif;font-size:26px;font-style:italic}
+main{padding:0 18px}.hello{font-size:27px;font-weight:750;margin:12px 0 4px}.sub{color:var(--muted);margin-bottom:16px}
+.btn{border:0;border-radius:13px;padding:13px 16px;background:var(--green);color:white;font-weight:750;font-size:15px;cursor:pointer}.btn.secondary{background:var(--light);color:var(--ink);border:1px solid var(--line)}.btn.danger{background:#f8e8e5;color:var(--red)}.btn.small{padding:8px 11px;font-size:13px}.btn:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.tile{background:white;border:1px solid var(--line);border-radius:15px;padding:17px 13px;min-height:95px;cursor:pointer}.tile b{display:block;margin-top:7px}.tile small,.muted{color:var(--muted)}
+h2{font-size:22px;margin:20px 0 12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;margin:10px 0;padding:11px;display:flex;gap:12px;align-items:center}.card.clickable{cursor:pointer}.thumb{width:76px;height:64px;border-radius:11px;object-fit:cover;background:#dfe7dc;flex-shrink:0}.chips{display:flex;gap:8px;overflow:auto;padding:4px 0 8px}.chip{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:20px;padding:8px 12px;font-size:13px;cursor:pointer}.search,input,textarea,select{font:inherit}.search,.field{width:100%;padding:12px 13px;border-radius:11px;border:1px solid #d8ddd3;background:white;margin:5px 0 12px}.field-label{font-size:13px;font-weight:700;display:block;margin-top:9px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(760px,100%);background:#fffdf8;border-top:1px solid var(--line);z-index:5}.navgrid{display:grid;grid-template-columns:repeat(6,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom))}.nav{font-size:11px;color:var(--muted);text-align:center;cursor:pointer;padding:3px}.nav.active{color:var(--green);font-weight:750}.nav span{display:block;font-size:21px;margin-bottom:2px}.pill{font-size:12px;background:var(--light);padding:5px 9px;border-radius:20px;display:inline-block}.empty{padding:28px 10px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:10}.sheet{background:var(--cream);width:min(760px,100%);margin:auto;border-radius:22px 22px 0 0;padding:20px;max-height:92vh;overflow:auto}.close{float:right;border:0;background:none;font-size:26px;cursor:pointer}.hero{width:100%;height:220px;object-fit:cover;border-radius:16px;background:#e5e9e1}.check{display:flex;gap:10px;padding:8px 0;align-items:flex-start}.check input{accent-color:var(--green);margin-top:4px}.step{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.step b{background:var(--light);border-radius:50%;min-width:28px;height:28px;display:grid;place-items:center}.notice{padding:11px 13px;border-radius:12px;background:var(--light);margin:10px 0;font-size:14px}.notice.error{background:#f8e8e5;color:var(--red)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.actions .btn{flex:1}.hidden{display:none!important}a{color:var(--green)}@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px;margin:20px}.hero{height:270px}}
+
+.app.hastray{padding-bottom:210px}
+#tray{background:#f3f7ee;border-bottom:1px solid var(--line);padding:8px 14px 10px}
+.trayhead{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:14px;padding:2px 0 6px}
+.trayitems{max-height:26vh;overflow:auto}
+.trayitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.trayitem span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trayacts{display:flex;gap:8px;margin-top:8px}.trayacts .btn{flex:1;padding:10px}.trayacts .btn.secondary{flex:0 0 auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#19372a;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;max-width:90vw;display:none;box-shadow:0 4px 14px #0004}
+.gitem{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line)}
+.gitem .check{flex:1;min-width:0}.gitem .btn{margin-top:6px;text-decoration:none;display:inline-block}
+.addrow{display:flex;gap:8px;align-items:center}.addrow .field{margin:5px 0}
+details{margin:16px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cardbtns{display:flex;flex-direction:column;gap:6px}.card.cooked{background:#f1f2ed}.card.cooked .thumb,.card.cooked .nm,.card.cooked .dy{opacity:.45}.card.cooked .thumb{filter:grayscale(1)}.cookedtag{color:var(--green);font-weight:750;font-size:13px;margin-top:3px}details.hist{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:10px 0}details.hist summary{cursor:pointer;padding:2px 0}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.hrow.cooked .nm{opacity:.5}.hrow .cookedtag{margin:0;white-space:nowrap}.chip.on{background:var(--green);color:#fff;border-color:var(--green)}h3.aisle{margin:18px 0 2px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}.hidcard{align-items:flex-start}.gbtns{display:flex;gap:6px;margin-top:6px;flex-shrink:0}.gitem .gbtns .btn{margin-top:0}
+</style>
+</head>
+<body>
+<div class="app" id="app"><header><div class="logo">🌿 Rooted Meals</div></header><main>Loading your recipes…</main></div>
+<div class="bottom"><div id="tray" class="hidden"></div>
+<nav class="navgrid" id="nav">
+<div class="nav active" data-page="home"><span>⌂</span>Home</div>
+<div class="nav" data-page="plan"><span>▦</span>Meal Plan</div>
+<div class="nav" data-page="grocery"><span>☑</span>Grocery</div>
+<div class="nav" data-page="favorites"><span>♡</span>Favorites</div>
+<div class="nav" data-page="recipes"><span>🍴</span>Recipes</div>
+<div class="nav" data-page="history"><span>🕘</span>History</div>
+</nav></div>
+<div id="toast"></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+let data={recipes:[],favorites:[],checked:[],plan:[],draft:[],gotten:[],extras:[],products:{},aisles:{},hidden:[],keep:[],hideWords:[],cooked:[],history:[],planStarted:"",ratings:{}}, currentPage="home", saveTimer=null, searchQ="", trayOpen=true, gItems=[], gotOpen=false, toastTimer=null;
+const ENT=document.createElement("textarea");
+function decodeEnt(s){s=String(s??"");if(s.indexOf("&")<0)return s;ENT.innerHTML=s;return ENT.value}
+const esc=s=>decodeEnt(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function recipe(id){return data.recipes.find(r=>String(r.id)===String(id))}
+function img(r){return r.image||r.img||""}
+function imgSrc(r){let s=decodeEnt(img(r));return /^(https?:|data:|\/)/i.test(s)?s:encodeURI(s)}
+const inDraft=id=>data.draft.some(x=>String(x)===String(id));
+function card(r){return `<div class="card clickable" onclick="openRecipe('${esc(r.id)}')"><img class="thumb" loading="lazy" decoding="async" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><br><small class="muted">${esc(r.time||"—")} min · ${esc(r.servings||4)} servings${ratingOf(r.id)===1?" · 👍":ratingOf(r.id)===-1?" · 👎":""}</small></div><div class="cardbtns"><button class="btn secondary small" title="Add to selected meals" onclick="event.stopPropagation();toggleSelect('${esc(r.id)}')">${inDraft(r.id)?"✓":"＋"}</button><button class="btn secondary small" onclick="event.stopPropagation();toggleFav('${esc(r.id)}')">${data.favorites.includes(r.id)?"♥":"♡"}</button></div></div>`}
+async function apiSave(){
+  clearTimeout(saveTimer);
+  try{let res=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw new Error("Server save failed");setStatus("Saved to this computer");}
+  catch(e){setStatus("Could not save to server. Keep the server running and refresh.");}
+}
+function save(){setStatus("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(apiSave,180)}
+function setStatus(msg){let el=$("#saveStatus");if(el)el.textContent=msg}
+async function loadData(){try{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error();data=await r.json();if(!Array.isArray(data.recipes))data.recipes=[];if(!Array.isArray(data.favorites))data.favorites=[];if(!Array.isArray(data.checked))data.checked=[];if(!Array.isArray(data.draft))data.draft=[];if(!Array.isArray(data.gotten))data.gotten=[];if(!Array.isArray(data.extras))data.extras=[];if(!data.products||typeof data.products!=="object"||Array.isArray(data.products))data.products={};if(!data.aisles||typeof data.aisles!=="object"||Array.isArray(data.aisles))data.aisles={};if(!data.ratings||typeof data.ratings!=="object"||Array.isArray(data.ratings))data.ratings={};for(const k of ["hidden","keep","hideWords","cooked","history"])if(!Array.isArray(data[k]))data[k]=[];if(!Array.isArray(data.plan)||!data.plan.length)data.plan=data.recipes.slice(0,7).map(r=>r.id);render("home")}catch(e){$("#app").innerHTML='<header><div class="logo">🌿 Rooted Meals</div></header><main><div class="notice error">Cannot connect to the Rooted Meals server. Open this page from the computer running the server and make sure the server is still running.</div></main>'}}
+function nav(page){currentPage=page;document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));render(page)}
+/* ================= grocery consolidation =================
+   "1 cucumber" + "2 cucumbers" -> "3 cucumbers"; "1/2 cup milk" + "1 cup milk" -> "1 1/2 cups milk" */
+const FRACS={"¼":"1/4","½":"1/2","¾":"3/4","⅓":"1/3","⅔":"2/3","⅛":"1/8","⅜":"3/8","⅝":"5/8","⅞":"7/8","⅕":"1/5","⅙":"1/6"};
+const UNITS=Object.create(null);
+(function(){
+ const u=(names,canon,family,factor)=>names.split(" ").concat([canon]).forEach(n=>{UNITS[n]={canon,family,factor}});
+ u("tsp tsps teaspoon teaspoons","tsp","vol",1);u("tbsp tbsps tablespoon tablespoons tbs","tbsp","vol",3);
+ u("cup cups","cup","vol",48);u("fl_oz floz","fl oz","vol",6);
+ u("ml milliliter milliliters","ml","ml",1);u("l liter liters litre litres","l","ml",1000);
+ u("oz ounce ounces","oz","wt",1);u("lb lbs pound pounds","lb","wt",16);
+ u("g gram grams","g","g",1);u("kg kilogram kilograms","kg","g",1000);
+ const counts={can:"can",cans:"can",jar:"jar",jars:"jar",pkg:"pkg",pkgs:"pkg",package:"pkg",packages:"pkg",bottle:"bottle",bottles:"bottle",bag:"bag",bags:"bag",box:"box",boxes:"box",clove:"clove",cloves:"clove",bunch:"bunch",bunches:"bunch",head:"head",heads:"head",stalk:"stalk",stalks:"stalk",slice:"slice",slices:"slice",sprig:"sprig",sprigs:"sprig",pinch:"pinch",dash:"dash",carton:"carton",cartons:"carton",container:"container",containers:"container",stick:"stick",sticks:"stick",block:"block",blocks:"block",dozen:"dozen",loaf:"loaf",loaves:"loaf"};
+ for(const n in counts)UNITS[n]={canon:counts[n],family:"count:"+counts[n],factor:1};
+})();
+const DISPLAY={vol:[["cup",48],["tbsp",3],["tsp",1]],wt:[["lb",16],["oz",1]],g:[["kg",1000],["g",1]],ml:[["l",1000],["ml",1]]};
+const SIZE_WORDS=new Set(["small","medium","large","extra-large","xl","big","fresh","freshly"]);
+const QTY_RE=/^\s*((?:\d+\s*[¼½¾⅓⅔⅛⅜⅝⅞⅕⅙]|\d+\s+\d+\/\d+|\d+\/\d+|\d*\.\d+|\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅕⅙]))(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*/;
+function toNum(tok){for(const k in FRACS)tok=tok.split(k).join(" "+FRACS[k]);return tok.trim().split(/\s+/).reduce((t,p)=>t+(p.includes("/")?(+p.split("/")[0])/(+p.split("/")[1]):parseFloat(p)),0)}
+function singularize(w){w=w.toLowerCase();if(w.length<=3||/(ss|us)$/.test(w))return w;if(/ies$/.test(w)&&w.length>4)return w.slice(0,-3)+"y";if(/(oes|ches|shes|xes)$/.test(w))return w.slice(0,-2);if(/ves$/.test(w)&&(w.slice(0,-3)==="lea"||w.slice(0,-3)==="loa"))return w.slice(0,-3)+"f";if(w.endsWith("s"))return w.slice(0,-1);return w}
+function pluralize(w){if(/(s|x|ch|sh)$/.test(w))return w+"es";if(/[^aeiou]y$/.test(w))return w.slice(0,-1)+"ies";if(w==="tomato"||w==="potato")return w+"es";return w+"s"}
+function pluralUnit(u){return u==="loaf"?"loaves":/(ch|sh|x|s)$/.test(u)?u+"es":u+"s"}
+function gcd(a,b){return b?gcd(b,a%b):a}
+function fmtQty(q){let best=null;for(const d of [1,2,3,4,6,8]){const n=Math.round(q*d),err=Math.abs(q-n/d);if(!best||err<best.err-1e-9)best={n,d,err}}
+ let {n,d}=best;if(n===0){n=1;d=8}const whole=Math.floor(n/d),rem=n-whole*d;if(!rem)return String(whole);const g=gcd(rem,d);return (whole?whole+" ":"")+(rem/g)+"/"+(d/g)}
+function parseLine(line){
+ let s=decodeEnt(String(line)).trim().replace(/^[•\-*·\s]+/,"").replace(/[•\-*·\s]+$/,"").replace(/\s+/g," ");
+ let qty=null,unit="",family="",size="";
+ const m=QTY_RE.exec(s);
+ if(m){qty=toNum(m[1]);if(m[2])qty=Math.max(qty,parseFloat(m[2]));s=s.slice(m[0].length);
+  const pm=/^\(([^)]*)\)\s*/.exec(s);if(pm){size=pm[1].trim();s=s.slice(pm[0].length)}
+  s=s.replace(/^(?:(?:small|medium|large|big|extra-large)\s+)+/i,"");
+  s=s.replace(/^fl\.?\s*oz\b\.?/i,"fl_oz");
+  const sp=s.indexOf(" "),first=sp<0?s:s.slice(0,sp),rest=sp<0?"":s.slice(sp+1);
+  const key=first.toLowerCase().replace(/\.+$/,"");
+  if(UNITS[key]){unit=UNITS[key].canon;family=UNITS[key].family;s=rest;if(/^of\s/i.test(rest))s=rest.slice(3)}}
+ s=s.replace(/\([^)]*\)/g,"").split(",")[0].trim();
+ let name=s.split(" ").filter(w=>w&&!SIZE_WORDS.has(w.toLowerCase())).join(" ").trim().toLowerCase().replace(/^(of|the)\s+/,"");
+ return {qty,unit,family,size,name};
+}
+function consolidate(lines,extraLines){
+ const merged=new Map();
+ const add=entry=>{
+  const line=Array.isArray(entry)?entry[0]:entry,src=Array.isArray(entry)?entry[1]:"";
+  if(!line||!String(line).trim())return;
+  const p=parseLine(line);if(!p.name)return;
+  const words=p.name.split(" ");words[words.length-1]=singularize(words[words.length-1]);const base=words.join(" ");
+  let plural=pluralize(base);if(p.name!==base&&p.name===pluralize(base))plural=p.name;
+  const key=base+"||"+(DISPLAY[p.family]?p.family:p.unit+"|"+p.size);
+  let it=merged.get(key);
+  if(!it){it={key,name:base,plural,qty:0,unit:p.unit,family:p.family,size:p.size,toTaste:false,sources:[],written:p.name,n:0};merged.set(key,it)}it.n++;
+  if(src&&!it.sources.includes(src))it.sources.push(src);
+  if(p.qty==null){if(it.qty===0)it.toTaste=true;return}
+  it.toTaste=false;
+  it.qty+=DISPLAY[p.family]?p.qty*UNITS[p.unit].factor/UNITS[it.unit].factor:p.qty;
+ };
+ (lines||[]).forEach(add);(extraLines||[]).forEach(add);
+ let out=[...merged.values()];
+ const have=new Set(out.filter(i=>!i.toTaste&&i.qty>0).map(i=>i.name));
+ out=out.filter(i=>!(i.toTaste&&have.has(i.name)));   // "salt" + "2 tsp salt"
+ return out.sort((a,b)=>a.name.localeCompare(b.name));
+}
+function itemText(it){
+ if(it.toTaste||!it.qty)return it.written||it.name;
+ let q=it.qty,unit=it.unit;
+ if(DISPLAY[it.family]){const base=it.qty*UNITS[it.unit].factor,opts=DISPLAY[it.family];for(let i=0;i<opts.length;i++){if(base>=opts[i][1]||i===opts.length-1){q=base/opts[i][1];unit=opts[i][0];break}}}
+ const qs=fmtQty(q),pl=q>1;
+ if(DISPLAY[it.family])return `${qs} ${unit==="cup"&&pl?"cups":unit} ${it.written||it.name}`;
+ const size=it.size?`(${it.size}) `:"";
+ if(unit)return `${qs} ${size}${pl?(unit==="pinch"?"pinches":pluralUnit(unit)):unit} ${it.written||it.name}`;
+ return `${qs} ${it.n===1?(it.written||it.name):(pl?it.plural:it.name)}`;
+}
+const walmartUrl=it=>"https://www.walmart.com/search?q="+encodeURIComponent(it.name);
+function planItems(){
+ const lines=[];data.plan.forEach(id=>{const r=recipe(id);if(r)(r.ingredients||[]).forEach(l=>lines.push([l,decodeEnt(r.name)]))});
+ return consolidate(lines,(data.extras||[]).map(l=>[l,"Added by me"]));
+}
+function lineKey(l){const it=consolidate([l])[0];return it&&it.key}
+
+/* ================= organizing: cuisines, quick meals, aisles ================= */
+const CUISINES=[
+ {id:"Italian",icon:"🇮🇹",strong:/\b(italian|tuscan|parmigiana|milanese|piccata|carbonara|bolognese|alfredo|marinara|arrabbiata|puttanesca|cacciatore|caprese|bruschetta|panzanella|margherita|minestrone|lasagna|ravioli|tortellini|gnocchi|risotto|fettuccine|linguine|spaghetti|penne|rigatoni|ziti|orzo|polenta|pizza|calzone|stromboli|focaccia|crostini|antipasto|caponata|cannelloni|tiramisu|ribollita|pesto|bellini|florentine)\b/i,
+  ing:/\b(italian seasoning|marinara|mozzarella|ricotta|parmesan|pesto|prosciutto|pancetta|balsamic|italian sausage|italian dressing)\b/i},
+ {id:"Mexican & Latin",icon:"🇲🇽",weak:/\b(chipotle|jalape[nñ]o|black bean|cumin|plantain|adobo|corn)\b/i,strong:/\b(mexican|tex-mex|taco|tacos|burrito|burritos|enchilada|enchiladas|fajita|fajitas|quesadilla|quesadillas|nachos?|salsa|guacamole|pico de gallo|chilaquiles|carnitas|tostada|tostadas|taquito|taquitos|tamale|sopa|elote|churro|birria|huevos rancheros|southwest|santa fe|queso|tortilla soup|refried|jerk|caribbean|cuban|puerto rican|jamaican|brazilian|peruvian|argentin|colombian|mojo|ropa vieja|picadillo|arepas?|empanadas?|tostones|ceviche|latin|cubano|churrasco|pernil|lomo saltado)\b/i,
+  ing:/\b(taco seasoning|tortilla|salsa|jalape[nñ]o|cilantro|chipotle|black bean|enchilada sauce|pinto bean|cumin|chili powder|lime|avocado|corn tortilla|queso|pico de gallo|poblano|fajita seasoning)\b/i},
+ {id:"East Asian",icon:"🥢",weak:/\b(sesame|ginger|soy|teriyaki|bok choy)\b/i,strong:/\b(asian|chinese|japanese|korean|teriyaki|stir[- ]fry|stir fried|fried rice|lo mein|chow mein|kung pao|general tso|szechuan|sichuan|hoisin|orange chicken|miso|ramen|udon|soba|sushi|tempura|katsu|bibimbap|bulgogi|gochujang|kimchi|dumpling|potsticker|wonton|egg roll|mongolian|sweet and sour|teppanyaki|poke|donburi|yakitori|okonomiyaki|pad see ew|congee|dan dan|mapo)\b/i,
+  ing:/\b(soy sauce|sesame oil|hoisin|rice vinegar|miso|gochujang|mirin|ginger|bok choy|edamame|sriracha|rice noodle|sesame seed|teriyaki|panko|kimchi|oyster sauce|nori|wasabi|tamari|udon|ramen)\b/i},
+ {id:"Southeast Asian",icon:"🍜",strong:/\b(thai|vietnamese|banh mi|pho|pad thai|tom yum|tom kha|massaman|satay|laksa|larb|spring roll|summer roll|bun cha|lemongrass|indonesian|malaysian|filipino|adobo|nasi goreng|green curry|red curry|panang|drunken noodle|coconut curry)\b/i,
+  ing:/\b(fish sauce|lemongrass|coconut milk|thai basil|curry paste|red curry|green curry|rice noodle|sambal|lime leaves|galangal|peanut sauce|tamarind)\b/i},
+ {id:"Indian",icon:"🇮🇳",weak:/\b(curry|curried|dal|coconut|chickpea|lentil)\b/i,strong:/\b(indian|tikka|masala|tandoori|korma|vindaloo|biryani|dal|dhal|daal|saag|palak|paneer|chana|aloo|gobi|naan|lassi|samosa|raita|chutney|madras|butter chicken|jalfrezi|pakora|dosa|kofta|bhaji|pilau|pulao|kitchari|khichdi|roti|paratha|thali|rogan josh)\b/i,
+  ing:/\b(garam masala|curry powder|curry paste|turmeric|naan|cardamom|tikka masala|paneer|chutney|coriander|cumin seed|mustard seed|fenugreek|ghee|basmati|tandoori)\b/i},
+ {id:"Mediterranean & Greek",icon:"🫒",weak:/\b(feta|couscous|pita|olives?|chickpea|lamb|artichoke|tahini|lemon)\b/i,strong:/\b(greek|mediterranean|gyro|gyros|souvlaki|tzatziki|spanakopita|moussaka|falafel|tabbouleh|tabouli|hummus|shawarma|shakshuka|kebab|kabob|kofta|fattoush|baba ganoush|labneh|dolma|tagine|moroccan|turkish|lebanese|israeli|middle eastern|za'atar|zaatar|harissa|spanish|paella|gazpacho|tapas|chermoula|ras el hanout|mezze)\b/i,
+  ing:/\b(feta|kalamata|tzatziki|hummus|tahini|pita|za'atar|zaatar|harissa|couscous|olives|sumac|chickpea|artichoke|pepperoncini|lamb|labneh|halloumi|roasted red pepper)\b/i},
+ {id:"French",icon:"🇫🇷",strong:/\b(french|ratatouille|ni[cç]oise|quiche|croque|coq au vin|bouillabaisse|bourguignon|cassoulet|tartine|crepe|crêpe|souffl[eé]|provencal|provençal|au poivre|beurre blanc|confit|madeleine|brioche|croissant|baguette|escargot|lyonnaise|dauphinoise|boursin)\b/i,
+  ing:/\b(herbes de provence|dijon|gruy[eè]re|brie|tarragon|shallot|boursin)\b/i},
+ {id:"Southern & Cajun",icon:"🌶️",weak:/\b(chili|fried|slaw|buffalo|cheddar|bacon|cornmeal)\b/i,strong:/\b(cajun|creole|jambalaya|gumbo|etouffee|étouffée|southern|bbq|barbecue|barbeque|buffalo|blackened|po'?\s?boy|collard|grits|hush puppies?|cornbread|fried chicken|pulled pork|coleslaw|mac and cheese|mac & cheese|biscuits?|sloppy joes?|philly|cheesesteak|reuben|cobb|louie|new orleans|memphis|texas|carolina)\b/i,
+  ing:/\b(cajun seasoning|creole seasoning|andouille|bbq sauce|barbecue sauce|old bay|hot sauce)\b/i}
+];
+const cuisineCache=new Map();
+function cuisineOf(r){
+ const key=r.id+"|"+r.name;if(cuisineCache.has(key))return cuisineCache.get(key);
+ const name=decodeEnt(r.name||"");const ings=(r.ingredients||[]).map(decodeEnt).join(" | ");
+ let best=null,bestScore=0;
+ for(const c of CUISINES){
+  let score=0,nameHit=false;
+  const sm=name.match(new RegExp(c.strong.source,"gi"));if(sm){score+=3*Math.min(2,new Set(sm.map(x=>x.toLowerCase())).size);nameHit=true}
+  const wm=c.weak&&name.match(new RegExp(c.weak.source,"gi"));if(wm){score+=2*Math.min(2,new Set(wm.map(x=>x.toLowerCase())).size);nameHit=true}
+  const im=ings.match(new RegExp(c.ing.source,"gi"));if(im)score+=Math.min(5,new Set(im.map(x=>x.toLowerCase())).size);
+  if(!nameHit&&score<4)score=0;          // ingredients alone need real evidence
+  if(score>bestScore){best=c.id;bestScore=score}
+ }
+ const res=bestScore>=3?best:"";cuisineCache.set(key,res);return res;
+}
+const isQuick=r=>(Number(r.time)||99)<=30||/^(simple|quick|easy)$/i.test(r.cat||"");
+
+/* ---- grocery aisles (kitchen walk order: pantry -> fridge -> produce) ---- */
+const AISLES=[
+ {id:"spices",label:"🧂 Spices & seasonings"},
+ {id:"canned",label:"🥫 Canned & jarred"},
+ {id:"dry",label:"🌾 Dry goods & baking"},
+ {id:"sauces",label:"🫙 Oils, sauces & condiments"},
+ {id:"dairy",label:"🧀 Dairy, eggs & fridge"},
+ {id:"meat",label:"🥩 Meat & seafood"},
+ {id:"produce",label:"🥬 Produce"},
+ {id:"bakery",label:"🍞 Bread & tortillas"},
+ {id:"frozen",label:"🧊 Frozen"},
+ {id:"other",label:"📦 Other"}
+];
+const HERBS=/\b(oregano|thyme|rosemary|sage|basil|parsley|dill|tarragon|marjoram|mint|chives?|cilantro|bay leaf|bay leaves)\b/;
+const R_FROZEN=/\bfrozen\b/, R_BROTH=/\b(broth|stock|bouillon)\b/;
+const R_BAKING=/\b(baking (powder|soda)|cream of tartar|cocoa|cornstarch|corn starch|flour|sugar|yeast|vanilla|chocolate|protein powder|sweetener|stevia|agave|gelatin|extract)\b/;
+const R_SEASON=/\b(salt|black pepper|white pepper|pepper|cayenne|paprika|cumin|cinnamon|nutmeg|turmeric|coriander|cardamom|allspice|cloves?|chili powder|curry powder|garam masala|seasoning|spice|spices|rub|red pepper flakes|pepper flakes|crushed red pepper|garlic powder|onion powder|powder|flakes|za'?atar|sumac|fennel seeds?|mustard seeds?|cumin seeds?|sesame seeds?|poppy seeds?|saffron|old bay|msg|herbes de provence|everything bagel|dried)\b/;
+const R_CHEESE=/\b(cheese|cheddar|mozzarella|parmesan|parmigiano|feta|ricotta|gouda|brie|provolone|swiss|gruy[eè]re|pepper jack|monterey|queso|halloumi|paneer|mascarpone|burrata|pecorino|asiago|manchego|cotija|gorgonzola|boursin|cream cheese)\b/;
+const R_CANNED=/\b(olives?(?! oil)|capers?|pickles?|pickled|artichoke hearts?|roasted red peppers?|sun-dried tomato(es)?(?! pesto)|pepperoncini|sauerkraut|coconut milk|coconut cream|evaporated milk|condensed milk|canned|tuna|sardines?|anchov(y|ies)|tomato paste|tomato sauce|diced tomato(es)?|crushed tomato(es)?|tomato pur[eé]e|passata|pumpkin pur[eé]e|pur[eé]e|cream of .*|refried beans|water chestnuts?|bamboo shoots|baby corn|tomatoes? paste|salsa verde|enchilada sauce|jarred)\b/;
+const R_MEAT=/\b(chicken|beef|steak|pork|turkey|sausages?|bacon|ham|hamburger|lamb|veal|salmon|shrimp|prawns?|cod|tilapia|halibut|scallops?|crab|lobster|mahi|trout|fish|sole|haddock|snapper|bass|catfish|mussels|clams?|oysters?|pancetta|prosciutto|pepperoni|salami|chorizo|meatballs?|hot dogs?|brisket|ribs|patties|patty|bratwurst|kielbasa|andouille|drumsticks?|wings|sirloin|ribeye|rib-eye|tenderloin|chops?|roast|fil+et|flank|skirt|ground (beef|turkey|pork|chicken|lamb)|duck|bison|venison|liverwurst|mortadella|gyro meat|deli meat|lunch meat)\b/;
+const R_BAKERY=/\b(bread|buns?|rolls?|tortillas?|pitas?|naan|bagels?|croissants?|baguette|ciabatta|wraps?|english muffins?|flatbread|sourdough|brioche|focaccia|hoagie|sub rolls?|taco shells?|toast|crostini|pizza (dough|crust))\b/;
+const R_CHIPS=/\b(chips?|crackers?|pretzels?|popcorn|croutons?)\b/;
+const R_NOODLE=/\b(pasta|spaghetti|penne|fettuccine|linguine|rigatoni|macaroni|noodles?|orzo|couscous|rice|quinoa|oats?|oatmeal|farro|barley|bulgur|polenta|grits|cornmeal|lentils?|chickpeas?|beans?|split peas?|panko|bread ?crumbs?|cereal|granola|lasagna|gnocchi|ramen|udon|soba|vermicelli|stuffing|tostada shells?|taco shells?|ziti|rotini|farfalle|tortellini|ravioli|nuts?|almonds?|walnuts?|pecans?|cashews?|peanuts?|pistachios?|pine nuts?|seeds?|chia|flax|hemp|raisins?|dates?|cranberries|currants|apricots|coconut (flakes|shredded)|shredded coconut|unsweetened coconut|maple|dried [a-z]+)\b/;
+const R_SAUCE=/\b(oil|vinegar|soy sauce|tamari|sauce|mustard|mayo|mayonnaise|ketchup|dressing|salsa|pesto|honey|syrup|jam|jelly|preserves|peanut butter|almond butter|cashew butter|nut butter|sunflower butter|tahini|miso|paste|worcestershire|sriracha|hoisin|teriyaki|bbq|marinade|relish|aioli|chutney|harissa|gochujang|sambal|ranch|vinaigrette|marinara|hot sauce|liquid smoke|cooking spray)\b/;
+const R_DAIRY=/\b(milk|cream|butter|yogurt|yoghurt|kefir|buttermilk|half[- ]and[- ]half|sour cream|ghee|cr[eè]me fra[iî]che|eggs?|egg whites?|tofu|tempeh|seitan|hummus|guacamole|cottage cheese|whipped (cream|topping)|dairy|plant-based|vegan (butter|cheese)|margarine|ricotta|pudding)\b/;
+const R_PRODUCE=/\b(apples?|avocados?|bananas?|basil|beets?|bell peppers?|\w*berr(y|ies)|kiwi\w*|apricots?|broccoli|broccolini|brussels|cabbage|carrots?|cauliflower|celery|cherr(y|ies)|cilantro|corn|cucumbers?|eggplants?|fennel|garlic|ginger|grapes?|green beans?|greens|kale|leeks?|lemons?|lettuce|limes?|mangos?|mangoes|melons?|mint|mushrooms?|onions?|oranges?|parsley|peaches|peach|pears?|peas|pineapples?|plums?|potatoes|potato|pumpkin|radish(es)?|raspberr(y|ies)|romaine|scallions?|shallots?|spinach|squash|strawberr(y|ies)|tomato(es)?|turnips?|zucchini|arugula|asparagus|bok choy|chard|collards?|cress|endive|herbs?|jalape[nñ]os?|kohlrabi|nectarines?|okra|parsnips?|rhubarb|snap peas?|sprouts?|watercress|yams?|berr(y|ies)|figs?|kiwi|papaya|pomegranate|spring mix|slaw|microgreens|chives|dill|thyme|rosemary|sage|tarragon|chiles?|chilies|peppers?|poblanos?|serranos?|habaneros?|grapefruit|clementines?|tangerines?|coconut|pomelo|persimmons?|daikon|jicama|plantains?|rutabaga|celeriac|salad|lemongrass|edamame|fresh|crowns?|hearts?|romanesco|mesclun|baby greens|napa|cremini|portobello|shiitake)\b/;
+
+function aisleGuess(it){
+ const n=it.name, u=it.unit;
+ if(R_FROZEN.test(n))return"frozen";
+ if(R_BROTH.test(n))return"canned";
+ if(u==="can"||u==="jar")return"canned";
+ if(/\b(squash|chard|lettuce|snap peas?|sugar snap|(green|string|wax|runner) beans?)\b/.test(n))return"produce";
+ if(/\b(veggie|vegan|meatless|plant-based)\b.*\b(sausage|burger|patty|patties|crumbles?|chicken|beef|bacon)\b/.test(n))return"dairy";
+ if(/\btortillas?\b/.test(n)&&!R_CHIPS.test(n))return"bakery";
+ if(/\b(panko|bread ?crumbs?)\b/.test(n))return"dry";
+ if(R_BAKING.test(n))return"dry";
+ if(R_CANNED.test(n)&&!/\bfresh\b/.test(n))return"canned";
+ if(/\b(seasoning|spice|spices|rub|powder)\b/.test(n))return"spices";
+ if(/\b(bell|jalape[nñ]o|serrano|poblano|habanero|anaheim|banana|shishito|cubanel|sweet|mini|chile|chili|hot|green|red|yellow|orange)\s+peppers?\b/.test(n)&&!/\b(flakes?|crushed|ground)\b/.test(n))return"produce";
+ if(R_SAUCE.test(n))return"sauces";
+ if(R_CHIPS.test(n))return"dry";
+ if(/\b(almond|oat|soy|rice|cashew|hemp|coconut) milk\b/.test(n))return/coconut/.test(n)?"canned":"dairy";
+ if(R_CHEESE.test(n))return"dairy";
+ if(/\bbutter beans?\b/.test(n))return"dry";
+ if(R_MEAT.test(n)&&!/\b(eggplant|sweet potato)\b/.test(n))return"meat";
+ if(R_BAKERY.test(n))return"bakery";
+ if(R_NOODLE.test(n)&&!/\b(fresh|sweet)\b/.test(n)&&!/\bbean sprouts?\b/.test(n))return"dry";
+ if(/\bflakes?\b/.test(n))return"spices";
+ if(HERBS.test(n)){return(/\bdried\b/.test(n)||["tsp","tbsp","pinch","dash"].includes(u))?"spices":"produce"}
+ if(R_SEASON.test(n))return"spices";
+ if(R_DAIRY.test(n))return"dairy";
+ if(R_PRODUCE.test(n))return"produce";
+ return"other";
+}
+
+/* ---- sweets & treats ---- */
+const R_SWEET=/\b(dessert|carrot cake|chocolate cake|pound cake|coffee cake|shortcake|banana split|cupcakes?|cookies?|brownies?|crumble|cobbler|pudding|mousse|ice cream|sorbet|parfait|cheesecake|truffles?|fudge|sundae|custard|tiramisu|churros?|popsicles?|smoothies?|shakes?|protein bites|granola|sweet treats?|banana bread|nice cream)\b/i;
+const R_NOTSWEET=/\b(egg|eggs|steak|cauliflower|chicken|pizza|salmon|burger|beef|pot pie|shepherd|zucchini|sausage|tuna|crab|shrimp|lettuce|wraps?|sandwich)\b/i;
+const isSweet=r=>{const n=decodeEnt(r.name||"");return R_SWEET.test(n)&&!R_NOTSWEET.test(n)};
+const isBreakfast=r=>/^breakfast$/i.test(r.cat||"");
+const isSnack=r=>/^snack$/i.test(r.cat||"");
+const isEntree=r=>!isBreakfast(r)&&!isSnack(r)&&!isSweet(r);
+
+/* ================= pages ================= */
+const matches=(r,q)=>decodeEnt(r.name+" "+(r.cat||"")).toLowerCase().includes(String(q||"").toLowerCase());
+function render(page=currentPage){
+currentPage=page;let body="";
+if(page==="home"){const week=data.plan.map(recipe).filter(Boolean);body=`<header><div class="logo">🌿 Rooted Meals</div><button class="btn secondary small" onclick="showAddRecipe()">＋ Add recipe</button></header><main><div class="hello">${greet()}</div><div class="sub">${weekSub(week)}</div><div class="row"><h2 style="margin:6px 0 4px">This week's meals</h2>${week.length?`<button class="btn secondary small" onclick="nav('plan')">View plan</button>`:""}</div>${week.map((r,i)=>weekCard(r,i,false)).join("")||'<div class="empty">No meal plan yet. Create one below.</div>'}<button class="btn" style="width:100%;margin-top:10px" onclick="startNewPlan()">✨ Create a new meal plan</button><div class="row" style="margin-top:8px"><h2>${data.recipes.length?"Your recipes":"Start your collection"}</h2>${data.recipes.length?`<button class="btn secondary small" onclick="shuffleHome()">🔀 Shuffle</button>`:""}</div>${homeRecipes().map(card).join("")||'<div class="empty">Add your first recipe to get started.</div>'}<div class="notice" id="saveStatus">Connected to local server</div></main>`}
+else if(page==="recipes"){const tabs=[["entrees","🍽️ Entrées"],["quick","⚡ Quick & easy"],["cultural","🌍 Cultural"],["breakfast","🥞 Breakfast"],["snacks","🥪 Snacks"],["sweets","🍰 Sweets & treats"],["favorites","♥ Favorites & ratings"],["all","All dishes"],["hidden","🙈 Hidden ("+data.recipes.filter(isHidden).length+")"]];body=`<header><b style="font-size:23px">Recipes</b><button class="btn small" onclick="showAddRecipe()">＋ Add recipe</button></header><main><input id="searchBox" class="search" placeholder="🔎 Search recipes…" value="${esc(searchQ)}" oninput="filterRecipes(this.value)"><div class="chips">${tabs.map(([k,l])=>`<span class="chip ${recipeView.tab===k?"on":""}" onclick="setTab('${k}')">${esc(l)}</span>`).join("")}</div>${subChips()}${hiddenManager()}<div class="sub" id="countLine"></div><div id="recipeList"></div><div id="moreBox"></div>${["all","entrees"].includes(recipeView.tab)?`<div class="actions"><button class="btn secondary" onclick="showImport()">📥 Import file</button><button class="btn secondary" onclick="exportRecipes()">⬇ Export backup</button></div>`:""}</main>`}
+else if(page==="plan"){const wk=data.plan.map(recipe).filter(Boolean);body=`<header><b style="font-size:23px">Meal Plan</b><button class="btn small" onclick="randomPlan()">🎲 Random</button></header><main><div class="sub">${wk.length?weekSub(wk)+" · tap ✓ when you've cooked a meal":"Pick meals on the Recipes page and tap “Generate meal plan”, or tap Random."}</div>${data.plan.map((id,i)=>{let r=recipe(id);return r?weekCard(r,i,true):""}).join("")||'<div class="empty">Your plan is empty. Pick some recipes, then generate a plan.</div>'}<div class="actions"><button class="btn secondary" onclick="nav('recipes')">Choose recipes</button><button class="btn" onclick="nav('grocery')">🛒 Grocery list (${planItems().filter(i=>!data.gotten.includes(i.key)).length})</button></div></main>`}
+else if(page==="grocery"){
+ const all=planItems();gItems=all;
+ const left=[],gone=[];all.forEach((it,i)=>(data.gotten.includes(it.key)?gone:left).push([it,i]));
+ const row=([it,i])=>`<div class="gitem"><label class="check"><input type="checkbox" onchange="gotIt(${i})"><span><b>${esc(itemText(it))}</b>${it.sources.length?`<br><small class="muted">${esc(it.sources.length>2?it.sources.length+" recipes":it.sources.join(", "))}</small>`:""}</span></label><span class="gbtns"><a class="btn ${prod(it)?"":"secondary "}small" href="${esc(prod(it)||walmartUrl(it))}" target="_blank" rel="noopener" title="${prod(it)?"Open your saved Walmart product":"Search Walmart"}" onclick="cartTap(${i})">🛒${prod(it)?"★":""}</a><button class="btn secondary small" title="Aisle & saved Walmart product" onclick="productSheet(${i})">⋯</button></span></div>`;
+ const goneRow=([it,i])=>`<div class="gitem"><span class="check muted" style="text-decoration:line-through">${esc(itemText(it))}</span><button class="btn secondary small" style="margin-top:6px" onclick="restoreItem(${i})">↩</button></div>`;
+ body=`<header><b style="font-size:23px">Grocery List</b><button class="btn secondary small" onclick="copyGrocery()">Copy list</button></header><main><div class="sub">${left.length} to buy${gone.length?` · ${gone.length} checked off`:""} · from ${data.plan.filter(recipe).length} meals</div><form class="addrow" onsubmit="addExtra(event)"><input class="field" id="extraInput" placeholder="Add an item, e.g. 2 lb bananas" autocomplete="off"><button class="btn" type="submit">Add</button></form><label class="check" style="padding:0 0 6px"><input type="checkbox" ${shopMode?"checked":""} onchange="setShopMode(this.checked)"><span class="muted">Shopping mode: tapping 🛒 also checks the item off</span></label><h2>🛒 Shopping List</h2>${groupedRows(left,row)||(all.length?'<div class="empty">Everything is checked off 🎉</div>':'<div class="empty">Pick meals and generate a meal plan to build your grocery list, or add items above.</div>')}${gone.length?`<details ${gotOpen?"open":""} ontoggle="gotOpen=this.open"><summary>✔️ Checked off / in cart (${gone.length})</summary>${gone.map(goneRow).join("")}<div class="actions"><button class="btn secondary" onclick="restoreAll()">Restore all</button></div></details>`:""}</main>`}
+else if(page==="history"){const h=data.history;body=`<header><b style="font-size:23px">History</b></header><main><div class="sub">${h.length?h.length+" saved meal plan"+(h.length===1?"":"s")+" · newest first":"Your past meal plans will appear here."}</div>${h.map(historyCard).join("")||'<div class="empty">No past plans yet.<br>When you create a new meal plan, the current one is saved here.</div>'}</main>`}
+else if(page==="favorites")body=`<header><b style="font-size:23px">Favorites</b></header><main>${data.recipes.filter(r=>data.favorites.includes(r.id)&&!isHidden(r)).map(card).join("")||'<div class="empty">No favorites yet.<br>Tap ♡ on any recipe to save it.</div>'}</main>`;
+document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("#app").innerHTML=body;if(page==="recipes")renderRecipeList();renderTray();
+}
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function greet(){const h=new Date().getHours();return h<12?"Good morning!":h<18?"Good afternoon!":"Good evening!"}
+const isCooked=id=>(data.cooked||[]).some(x=>String(x)===String(id));
+function weekCard(r,i,full){const id=esc(r.id),c=isCooked(r.id);
+ return `<div class="card clickable ${c?"cooked":""}" onclick="openRecipe('${id}')"><div class="dy" style="width:45px;text-align:center"><b>${DAYS[i%7]}</b></div><img class="thumb" loading="lazy" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><div class="nm"><b>${esc(r.name)}</b><br><small class="muted">${esc(r.time||"—")} min</small></div>${c?'<div class="cookedtag">✓ Cooked</div>':""}</div><div class="cardbtns"><button class="btn ${c?"":"secondary "}small" title="${c?"Cooked — tap to undo":"Mark as cooked"}" onclick="event.stopPropagation();toggleCooked('${id}')">✓</button>${full?`<button class="btn secondary small" onclick="event.stopPropagation();removeFromPlan('${id}')">×</button>`:""}</div></div>`}
+function weekSub(week){if(!week.length)return"Here's what's on the menu this week.";const n=week.filter(r=>isCooked(r.id)).length;return n===week.length?(n===1?"Meal cooked 🎉":"All "+n+" meals cooked 🎉"):n+" of "+week.length+" meals cooked"}
+function toggleCooked(id){const r=recipe(id);if(!r)return;data.cooked=isCooked(r.id)?data.cooked.filter(x=>String(x)!==String(r.id)):[...data.cooked,r.id];save();rerender()}
+let homePick=[];
+function newHomePick(){return weightedPick(visibleRecipes().filter(isEntree),5).map(r=>r.id)}
+function homeRecipes(){let list=homePick.map(recipe).filter(r=>r&&!isHidden(r));if(!list.length){homePick=newHomePick();list=homePick.map(recipe).filter(Boolean)}return list}
+function shuffleHome(){homePick=newHomePick();rerender()}
+function startNewPlan(){recipeView={tab:"entrees",sub:"",limit:60};nav("recipes")}
+/* ================= likes / dislikes ================= */
+const PROTEINS=[["chicken",/\b(chicken|drumsticks?|wings)\b/i],["beef",/\b(beef|steak|brisket|sirloin|ribeye|burger|patt(y|ies)|meatballs?)\b/i],["pork",/\b(pork|sausage|bacon|ham|prosciutto|chorizo|pancetta)\b/i],["turkey",/\b(turkey)\b/i],["lamb",/\b(lamb)\b/i],["fish",/\b(salmon|cod|tilapia|halibut|tuna|sole|trout|fish|snapper|mahi)\b/i],["shrimp & seafood",/\b(shrimp|scallops?|crab|prawns?|lobster|mussels|clams)\b/i],["tofu",/\b(tofu|tempeh|seitan)\b/i],["beans",/\b(lentils?|chickpeas?|beans?|falafel|hummus)\b/i],["eggs",/\b(eggs?|frittata|omelet|quiche)\b/i]];
+const DISHTYPES=[["salad",/\bsalad\b/i],["soup",/\b(soup|stew|chili|chowder|bisque)\b/i],["bowl",/\b(bowls?|poke)\b/i],["pasta",/\b(pasta|spaghetti|fettuccine|linguine|penne|rigatoni|noodles?|mac\b|gnocchi|orzo|ravioli|tortellini|lasagna)\b/i],["handheld",/\b(tacos?|burritos?|quesadillas?|fajitas?|wraps?|sandwich(es)?|burgers?|pita|flatbread|pizza|sliders?|toast|sloppy)\b/i],["stir-fry",/\b(stir[- ]fry|fried rice|skillet|saut[eé]|lo mein)\b/i],["bake",/\b(bake|baked|casserole|roasted|sheet pan|gratin)\b/i],["curry",/\b(curry|masala|tikka|korma)\b/i]];
+const featCache=new Map();
+function features(r){
+ const key=r.id+"|"+r.name;let f=featCache.get(key);if(f)return f;
+ const name=decodeEnt(r.name||""),ings=(r.ingredients||[]).map(decodeEnt).join(" | ");f=[];
+ const c=cuisineOf(r);if(c)f.push("c:"+c);
+ let prot=PROTEINS.find(p=>p[1].test(name))||PROTEINS.find(p=>p[1].test(ings));f.push("p:"+(prot?prot[0]:"veggie"));
+ const t=DISHTYPES.find(d=>d[1].test(name));if(t)f.push("t:"+t[0]);
+ featCache.set(key,f);return f;
+}
+function likeProfile(){
+ const liked=data.recipes.filter(r=>data.ratings[r.id]===1),share={};
+ liked.forEach(r=>features(r).forEach(f=>share[f]=(share[f]||0)+1));
+ for(const f in share)share[f]/=liked.length;return share;
+}
+function weightOf(r,share){
+ const rt=data.ratings[r.id];if(rt===-1)return .1;                       // disliked: rarely picked, never banned
+ const fs=features(r);let boost=1;
+ if(fs.length&&Object.keys(share).length)boost=1+2*fs.reduce((s,f)=>s+(share[f]||0),0)/fs.length;   // 1x (nothing in common) .. 3x (matches your likes)
+ return rt===1?boost*1.5:boost;
+}
+function weightedPick(list,n){const share=likeProfile();return list.map(r=>({r,k:Math.pow(Math.random(),1/weightOf(r,share))})).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.r)}
+const ratingOf=id=>(data.ratings&&data.ratings[id])||0;
+function rate(id,v){const r=recipe(id);if(!r)return;if(ratingOf(r.id)===v)delete data.ratings[r.id];else data.ratings[r.id]=v;save();rerender()}
+
+/* ================= plan history ================= */
+function archivePlan(){
+ const meals=data.plan.filter(id=>recipe(id));if(!meals.length)return;
+ const last=data.history[0],started=data.planStarted||"";
+ if(last&&JSON.stringify(last.meals)===JSON.stringify(meals)&&last.started===started)return;
+ const names={};meals.forEach(id=>names[id]=decodeEnt(recipe(id).name));
+ data.history.unshift({id:"p"+Date.now(),started,ended:new Date().toISOString(),meals,cooked:data.cooked.filter(id=>meals.includes(id)),names});
+}
+function fmtDay(iso){const d=new Date(iso);if(isNaN(d))return"";const o={month:"short",day:"numeric"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString(undefined,o)}
+function histLabel(p){const a=fmtDay(p.started),b=fmtDay(p.ended);return a&&a!==b?a+" – "+b:(a||"Plan ended "+b)}
+function historyCard(p){
+ const total=p.meals.length,done=p.cooked.length;
+ return `<details class="hist"><summary><b>${esc(histLabel(p))}</b><br><small class="muted">${total} meal${total===1?"":"s"} · ${done} cooked</small></summary>${p.meals.map(id=>{const r=recipe(id),c=p.cooked.some(x=>String(x)===String(id));return `<div class="hrow ${c?"cooked":""}" ${r?`onclick="openRecipe('${esc(id)}')"`:""}><span class="nm">${esc(p.names[id]||(r&&r.name)||"Deleted recipe")}</span>${c?'<span class="cookedtag">✓ Cooked</span>':""}</div>`}).join("")}<div class="actions"><button class="btn secondary" onclick="reusePlan('${p.id}')">♻️ Use this plan again</button><button class="btn danger" onclick="deleteHistory('${p.id}')">Delete</button></div></details>`;
+}
+function reusePlan(pid){const p=data.history.find(x=>x.id===pid);if(!p)return;
+ const meals=p.meals.filter(id=>recipe(id));if(!meals.length){alert("The recipes in this plan have been deleted.");return}
+ archivePlan();data.plan=meals;data.cooked=[];data.gotten=[];data.planStarted=new Date().toISOString();save();nav("plan");showToast("Plan restored — nothing cooked yet")}
+function deleteHistory(pid){if(!confirm("Delete this saved meal plan?"))return;data.history=data.history.filter(x=>x.id!==pid);save();render("history")}
+function rerender(){const y=window.scrollY;render(currentPage);window.scrollTo(0,y)}
+function filterRecipes(q){searchQ=q;recipeView.limit=60;renderRecipeList()}
+
+/* ================= browsing: tabs, hide ================= */
+let recipeView={tab:"entrees",sub:"",limit:60};
+const ingCache=new Map();
+function ingText(r){let t=ingCache.get(r.id);if(t==null){t=(decodeEnt(r.name)+" | "+(r.ingredients||[]).map(decodeEnt).join(" | ")).toLowerCase();ingCache.set(r.id,t)}return t}
+let hwKey=null,hwRes=[];
+function hideRegexes(){const k=(data.hideWords||[]).join("|");if(k!==hwKey){hwKey=k;hwRes=(data.hideWords||[]).map(w=>{const stem=singularize(String(w).toLowerCase().trim());return {w,re:new RegExp("\\b"+stem.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")}})}return hwRes}
+function hideWordHit(r){const t=ingText(r);for(const h of hideRegexes())if(h.re.test(t))return h.w;return ""}
+function hiddenReason(r){if((data.keep||[]).some(x=>String(x)===String(r.id)))return"";if((data.hidden||[]).some(x=>String(x)===String(r.id)))return"You hid this dish";const w=hideWordHit(r);return w?`Contains “${w}”`:""}
+const isHidden=r=>!!hiddenReason(r);
+function visibleRecipes(){return data.recipes.filter(r=>!isHidden(r))}
+function recipeFilter(){
+ const q=searchQ,t=recipeView.tab,sub=recipeView.sub;let list;
+ if(t==="hidden")list=data.recipes.filter(isHidden);
+ else{list=visibleRecipes();
+  if(t==="entrees")list=list.filter(isEntree);
+  else if(t==="quick"){list=list.filter(r=>isEntree(r)&&isQuick(r));if(sub==="20")list=list.filter(r=>(Number(r.time)||99)<=20);else if(sub==="simple")list=list.filter(r=>/^(simple|quick|easy)$/i.test(r.cat||""))}
+  else if(t==="cultural")list=list.filter(r=>isEntree(r)&&cuisineOf(r)&&(!sub||cuisineOf(r)===sub));
+  else if(t==="breakfast")list=list.filter(isBreakfast);
+  else if(t==="snacks")list=list.filter(isSnack);
+  else if(t==="sweets")list=list.filter(isSweet);
+  else if(t==="favorites")list=list.filter(r=>sub==="liked"?ratingOf(r.id)===1:sub==="disliked"?ratingOf(r.id)===-1:data.favorites.includes(r.id))}
+ list=q?list.filter(r=>matches(r,q)):list;
+ return list.slice().sort((x,y)=>sortKey(x).localeCompare(sortKey(y)));
+}
+const sortKeys=new Map();function sortKey(r){let k=sortKeys.get(r.id+r.name);if(k==null){k=decodeEnt(r.name).toLowerCase().replace(/^[^a-z0-9]+/,"");sortKeys.set(r.id+r.name,k)}return k}
+function subChips(){
+ const t=recipeView.tab;let opts=[];
+ if(t==="quick")opts=[["","Any quick"],["20","Under 20 min"],["simple","Simple recipes"]];
+ else if(t==="favorites")opts=[["","♥ Favorites"],["liked","👍 Liked"],["disliked","👎 Disliked"]];
+ else if(t==="cultural"){const counts={};visibleRecipes().filter(isEntree).forEach(r=>{const c=cuisineOf(r);if(c)counts[c]=(counts[c]||0)+1});opts=[["","All cuisines"]].concat(CUISINES.filter(c=>counts[c.id]).map(c=>[c.id,`${c.icon} ${c.id} (${counts[c.id]})`]))}
+ else return"";
+ return `<div class="chips">${opts.map(([k,l])=>`<span class="chip ${recipeView.sub===k?"on":""}" onclick="setSub('${esc(k)}')">${esc(l)}</span>`).join("")}</div>`;
+}
+function hiddenManager(){
+ if(recipeView.tab!=="hidden")return"";
+ const rx=hideRegexes();
+ const chips=(data.hideWords||[]).map((w,i)=>{const n=data.recipes.filter(r=>rx[i].re.test(ingText(r))).length;return `<span class="chip">${esc(w)} · ${n} dishes <b onclick="removeHideWord(${i})" style="margin-left:6px;cursor:pointer">✕</b></span>`}).join("");
+ return `<div class="notice">Hidden dishes aren't deleted. They're just kept out of your lists and random plans. Hide a single dish from its recipe page, or hide everything with an ingredient below.</div><form class="addrow" onsubmit="addHideWord(event)"><input class="field" id="hideInput" placeholder="Hide any dish containing… e.g. mushrooms" autocomplete="off"><button class="btn" type="submit">Hide</button></form>${chips?`<div class="chips" style="flex-wrap:wrap">${chips}</div>`:""}`;
+}
+function hiddenCard(r){const id=esc(r.id);return `<div class="card hidcard"><div style="flex:1;min-width:0" class="clickable" onclick="openRecipe('${id}')"><b>${esc(r.name)}</b><br><small class="muted">${esc(hiddenReason(r))}</small></div><button class="btn secondary small" onclick="showAgain('${id}')">Show</button></div>`}
+function renderRecipeList(){
+ const list=recipeFilter(),shown=list.slice(0,recipeView.limit),left=list.length-shown.length;
+ const empty={hidden:"Nothing hidden yet. Open any recipe and tap “Hide this dish”, or hide an ingredient above.",favorites:"No favorites here yet. Tap ♡ on any recipe.",quick:"No quick recipes match.",entrees:"No entrées found.",snacks:"No snacks found.",sweets:"No sweet treats found.",breakfast:"No breakfast dishes found.",cultural:"No dishes match."}[recipeView.tab]||"No recipes found.";
+ const rl=$("#recipeList");if(!rl)return;
+ rl.innerHTML=shown.map(recipeView.tab==="hidden"?hiddenCard:card).join("")||`<div class="empty">${empty}</div>`;
+ $("#moreBox").innerHTML=left>0?`<button class="btn secondary" style="width:100%;margin:10px 0" onclick="moreRecipes()">Show ${Math.min(60,left)} more (${left} left)</button>`:"";
+ $("#countLine").textContent=`${list.length} ${list.length===1?"dish":"dishes"}`;
+}
+function moreRecipes(){recipeView.limit+=60;renderRecipeList()}
+function setTab(k){recipeView={tab:k,sub:"",limit:60};render("recipes");window.scrollTo(0,0)}
+function setSub(k){recipeView.sub=k;recipeView.limit=60;render("recipes")}
+function addHideWord(e){e.preventDefault();const v=$("#hideInput").value.trim().toLowerCase();if(!v)return;if(!data.hideWords.includes(v))data.hideWords.push(v);save();render("recipes")}
+function removeHideWord(i){data.hideWords.splice(i,1);save();render("recipes")}
+function toggleHide(id){const r=recipe(id);if(!r)return;
+ if(isHidden(r)){showAgain(id);closeModal();return}
+ data.hidden.push(r.id);data.keep=data.keep.filter(x=>String(x)!==String(r.id));save();closeModal();rerender();showToast("Hidden — find it under Recipes → Hidden")}
+function showAgain(id){const r=recipe(id);if(!r)return;
+ data.hidden=data.hidden.filter(x=>String(x)!==String(r.id));
+ if(hideWordHit(r)&&!data.keep.some(x=>String(x)===String(r.id)))data.keep.push(r.id);
+ save();rerender();showToast("Showing this dish again")}
+
+/* ================= selected-meals tray ================= */
+function renderTray(){
+ const el=$("#tray");if(!el)return;
+ const ids=data.draft.filter(id=>recipe(id));
+ el.classList.toggle("hidden",!ids.length);$("#app").classList.toggle("hastray",ids.length>0);
+ if(!ids.length){el.innerHTML="";return}
+ el.innerHTML=`<div class="trayhead" onclick="trayOpen=!trayOpen;renderTray()"><b>🍽️ Selected meals (${ids.length})</b><span>${trayOpen?"▾ hide":"▴ show"}</span></div>${trayOpen?`<div class="trayitems">${ids.map(id=>`<div class="trayitem"><span>${esc(recipe(id).name)}</span><button class="btn secondary small" onclick="toggleSelect('${esc(id)}')">✕</button></div>`).join("")}</div>`:""}<div class="trayacts"><button class="btn" onclick="generateFromSelection()">✨ Generate meal plan</button><button class="btn secondary" onclick="clearSelection()">Clear</button></div>`;
+}
+function showToast(msg){const t=$("#toast");t.textContent=msg;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200)}
+function toggleSelect(id){const r=recipe(id);if(!r)return;const has=inDraft(r.id);data.draft=has?data.draft.filter(x=>String(x)!==String(r.id)):[...data.draft,r.id];save();rerender();showToast(has?"Removed from selected meals":"Added to selected meals")}
+function clearSelection(){data.draft=[];save();rerender()}
+function generateFromSelection(){
+ const ids=data.draft.filter(id=>recipe(id));if(!ids.length)return;
+ const gotten=new Set(data.gotten);data.extras=(data.extras||[]).filter(l=>!gotten.has(lineKey(l)));   // drop extras you already bought
+ archivePlan();data.plan=ids.map(id=>recipe(id).id);data.draft=[];data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan");
+ showToast(`Meal plan ready — ${planItems().length} grocery items`);
+}
+
+/* ================= grocery actions ================= */
+let shopMode=true;try{shopMode=localStorage.getItem("shopMode")!=="0"}catch(e){}
+const prod=it=>(data.products&&data.products[it.name])||"";
+function setShopMode(on){shopMode=on;try{localStorage.setItem("shopMode",on?"1":"0")}catch(e){}}
+function cartTap(i){if(shopMode)setTimeout(()=>gotIt(i),450)}   // short delay lets the link open first
+const aisleOf=it=>(data.aisles&&data.aisles[it.name])||aisleGuess(it);
+function groupedRows(left,row){
+ const by={};left.forEach(p=>{const a=aisleOf(p[0]);(by[a]=by[a]||[]).push(p)});
+ return AISLES.filter(a=>by[a.id]).map(a=>`<h3 class="aisle">${a.label} <small class="muted">(${by[a.id].length})</small></h3>${by[a.id].map(row).join("")}`).join("");
+}
+function productSheet(i){const it=gItems[i];if(!it)return;const saved=prod(it),cur=aisleOf(it);
+ $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${esc(it.name)}</h2><label class="field-label">Show this item under</label><select class="field" id="aisleSel">${AISLES.map(a=>`<option value="${a.id}" ${a.id===cur?"selected":""}>${esc(a.label)}</option>`).join("")}</select><p class="muted"><b>Walmart product</b>: save the exact product you buy, and 🛒 will open it directly next time.</p><ol style="padding-left:20px;line-height:1.5"><li>Open Walmart and pick the product.</li><li>Tap <b>Share</b> → <b>Copy link</b>.</li><li>Come back here and paste it below.</li></ol><a class="btn secondary" style="display:block;text-align:center;text-decoration:none" href="${esc(walmartUrl(it))}" target="_blank" rel="noopener">🔍 Open Walmart search</a><label class="field-label">Walmart product link</label><input class="field" id="prodUrl" inputmode="url" autocomplete="off" placeholder="Paste link here" value="${esc(saved)}"><div class="actions"><button class="btn" onclick="saveProduct(${i})">Save</button>${saved?`<button class="btn danger" onclick="clearProduct(${i})">Remove link</button>`:""}</div>`;
+ $("#modal").style.display="flex"}
+function saveProduct(i){const it=gItems[i];if(!it)return;let v=($("#prodUrl").value||"").trim();const m=v.match(/https?:\/\/\S+/);if(m)v=m[0];
+ if(v&&!/^https?:\/\/([\w-]+\.)*(walmart\.com|walmrt\.us)(\/|$)/i.test(v)){alert("That doesn't look like a Walmart link (walmart.com or walmrt.us). In the Walmart app use Share, then Copy link.");return}
+ if(v)data.products[it.name]=v;else delete data.products[it.name];
+ const a=$("#aisleSel").value;if(a===aisleGuess(it))delete data.aisles[it.name];else data.aisles[it.name]=a;
+ save();closeModal();rerender();showToast("Saved")}
+function clearProduct(i){const it=gItems[i];if(!it)return;delete data.products[it.name];save();closeModal();rerender()}
+
+function gotIt(i){const it=gItems[i];if(!it)return;if(!data.gotten.includes(it.key))data.gotten.push(it.key);save();rerender()}
+function restoreItem(i){const it=gItems[i];if(!it)return;data.gotten=data.gotten.filter(k=>k!==it.key);save();rerender()}
+function restoreAll(){data.gotten=[];save();rerender()}
+function addExtra(e){e.preventDefault();const v=$("#extraInput").value.trim();if(!v)return;data.extras.push(v);save();rerender();const el=$("#extraInput");if(el)el.focus()}
+function copyGrocery(){let text=planItems().filter(i=>!data.gotten.includes(i.key)).map(itemText).join("\n");if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert("Grocery list copied."),()=>prompt("Copy your grocery list:",text));else prompt("Copy your grocery list:",text)}
+function openRecipe(id){let r=recipe(id);if(!r)return;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><img class="hero" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><h2>${esc(r.name)}</h2><div class="sub">⏱ ${esc(r.time||"—")} min · 👨‍🍳 ${esc(r.servings||4)} servings · <span class="pill">${esc(r.cat||"Homemade")}</span></div><div class="actions"><button class="btn ${ratingOf(r.id)===1?"":"secondary"}" onclick="rate('${esc(r.id)}',1);openRecipe('${esc(r.id)}')">👍 ${ratingOf(r.id)===1?"Liked":"Like"}</button><button class="btn ${ratingOf(r.id)===-1?"danger":"secondary"}" onclick="rate('${esc(r.id)}',-1);openRecipe('${esc(r.id)}')">👎 ${ratingOf(r.id)===-1?"Disliked":"Dislike"}</button></div><div class="actions"><button class="btn secondary" onclick="toggleFav('${esc(r.id)}');openRecipe('${esc(r.id)}')">${data.favorites.includes(r.id)?"♥ Remove favorite":"♡ Add to favorites"}</button><button class="btn secondary" onclick="toggleSelect('${esc(r.id)}');closeModal()">${inDraft(r.id)?"✓ Selected · remove":"＋ Add to meal plan"}</button><button class="btn secondary" onclick="toggleHide('${esc(r.id)}')">${isHidden(r)?"👁 Show this dish again":"🙈 Hide this dish"}</button>${data.plan.some(x=>String(x)===String(r.id))?`<button class="btn secondary" onclick="toggleCooked('${esc(r.id)}');openRecipe('${esc(r.id)}')">${isCooked(r.id)?"↩ Not cooked yet":"✓ Mark as cooked"}</button>`:""}</div><h3>Ingredients</h3>${(r.ingredients||[]).map(x=>`<div class="check"><span class="muted">•</span><span>${esc(x)}</span></div>`).join("")}<h3>Instructions</h3>${(r.steps||[]).map((x,i)=>`<div class="step"><b>${i+1}</b><span>${esc(x)}</span></div>`).join("")}<div class="actions"><button class="btn secondary" onclick="editRecipe('${esc(r.id)}')">Edit recipe</button><button class="btn danger" onclick="deleteRecipe('${esc(r.id)}')">Delete</button></div>`;$("#modal").style.display="flex"}
+function closeModal(){$("#modal").style.display="none"}
+function toggleFav(id){let r=recipe(id);if(!r)return;data.favorites=data.favorites.includes(r.id)?data.favorites.filter(x=>x!==r.id):[...data.favorites,r.id];save();render(currentPage)}
+function toggleCheck(x){data.checked=data.checked.includes(x)?data.checked.filter(i=>i!==x):[...data.checked,x];save();if(currentPage==="grocery")render("grocery")}
+function randomPlan(){let pool=weightedPick(visibleRecipes().filter(isEntree),7);archivePlan();data.plan=pool.slice(0,7).map(r=>r.id);data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan")}
+function removeFromPlan(id){data.plan=data.plan.filter(x=>String(x)!==String(id));data.cooked=data.cooked.filter(x=>String(x)!==String(id));save();render("plan")}
+function showAddRecipe(){recipeForm()}
+function editRecipe(id){let r=recipe(id);if(r)recipeForm(r)}
+function recipeForm(r={}){let editing=!!r.id;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${editing?"Edit recipe":"Add a recipe"}</h2><p class="muted">Recipes are saved on the computer running your server and shared with devices on your home network.</p><form id="recipeForm" onsubmit="submitRecipe(event,'${esc(r.id||"")}')"><label class="field-label">Recipe name *</label><input class="field" name="name" required value="${esc(r.name||"")}" placeholder="e.g. Grandma's lasagna"><div class="field-grid"><div><label class="field-label">Prep/cook time (minutes)</label><input class="field" type="number" name="time" min="0" value="${esc(r.time||30)}"></div><div><label class="field-label">Servings</label><input class="field" type="number" name="servings" min="1" value="${esc(r.servings||4)}"></div></div><label class="field-label">Category</label><input class="field" name="cat" value="${esc(r.cat||"Family Favorite")}" placeholder="Quick, vegetarian, dessert…"><label class="field-label">Image URL (optional)</label><input class="field" name="image" type="text" value="${esc(img(r))}" placeholder="https://… or images/photo.jpg"><label class="field-label">Ingredients * (one per line)</label><textarea class="field" name="ingredients" rows="6" required placeholder="2 cups flour&#10;1 tsp salt">${esc((r.ingredients||[]).join("\n"))}</textarea><label class="field-label">Instructions * (one step per line)</label><textarea class="field" name="steps" rows="6" required placeholder="Preheat oven…&#10;Mix ingredients…">${esc((r.steps||[]).join("\n"))}</textarea><button class="btn" style="width:100%;margin-top:10px" type="submit">${editing?"Save changes":"Save recipe"}</button></form>`;$("#modal").style.display="flex"}
+function submitRecipe(e,id){e.preventDefault();let f=new FormData(e.target);let r={id:id?recipe(id).id:("r"+Date.now()),name:f.get("name").trim(),time:Number(f.get("time")||0),servings:Number(f.get("servings")||4),cat:f.get("cat").trim()||"Homemade",image:f.get("image").trim(),ingredients:f.get("ingredients").split("\n").map(x=>x.trim()).filter(Boolean),steps:f.get("steps").split("\n").map(x=>x.trim()).filter(Boolean)};if(id){data.recipes=data.recipes.map(x=>String(x.id)===String(id)?r:x)}else data.recipes.unshift(r);save();closeModal();nav("recipes")}
+function deleteRecipe(id){if(!confirm("Delete this recipe? This cannot be undone."))return;data.recipes=data.recipes.filter(r=>String(r.id)!==String(id));data.favorites=data.favorites.filter(x=>String(x)!==String(id));data.plan=data.plan.filter(x=>String(x)!==String(id));data.draft=data.draft.filter(x=>String(x)!==String(id));save();closeModal();nav("recipes")}
+function showImport(){ $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>Import recipes</h2><p>Upload a JSON recipe file or a plain-text file. JSON can be a single recipe object, an array of recipes, or an object with a <code>recipes</code> array.</p><input class="field" type="file" id="importFile" accept=".json,.txt,.md,text/plain,application/json"><div class="notice">Text import format: first line is the recipe name. Use headings <b>Ingredients</b> and <b>Instructions</b>, with one item or step per line. You can also add recipes manually.</div><button class="btn" style="width:100%" onclick="importFile()">Import selected file</button>`;$("#modal").style.display="flex"}
+async function importFile(){let file=$("#importFile").files[0];if(!file){alert("Choose a file first.");return}try{let raw=await file.text(), parsed;if(file.name.toLowerCase().endsWith(".json")){parsed=JSON.parse(raw);let list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);list=list.map(normalizeImported).filter(r=>r.name);if(!list.length)throw new Error("No recipes found in this JSON file.");let count=0;for(let r of list){if(!r.id)r.id="r"+Date.now()+"-"+(++count);else r.id="r"+Date.now()+"-"+(++count);data.recipes.unshift(r)}}else{let r=parseTextRecipe(raw);if(!r.name)throw new Error("Could not find a recipe name.");data.recipes.unshift(r)}save();closeModal();nav("recipes");alert("Recipe import complete.")}catch(e){alert("Could not import file: "+e.message)}}
+function normalizeImported(r){
+if(!r||typeof r!=="object")return {};
+const asList=v=>v==null?[]:(Array.isArray(v)?v:[v]);
+const textOf=v=>{
+ if(v==null)return "";
+ if(typeof v==="string"||typeof v==="number")return String(v).trim();
+ if(typeof v==="object"){
+  if(v.text!=null)return textOf(v.text);
+  if(v.name!=null)return textOf(v.name);
+  if(v.itemListElement!=null)return asList(v.itemListElement).map(textOf).filter(Boolean).join("\n");
+  if(v.description!=null)return textOf(v.description);
+ }
+ return "";
+};
+const ingredients=asList(r.ingredients??r.recipeIngredient??r.ingredient)
+ .map(textOf).filter(Boolean);
+const flattenSteps=value=>{
+ const out=[];
+ const walk=item=>{
+  if(item==null)return;
+  if(typeof item==="string"||typeof item==="number"){const s=String(item).trim();if(s)out.push(s);return;}
+  if(Array.isArray(item)){item.forEach(walk);return;}
+  if(typeof item==="object"){
+   const type=asList(item["@type"]).map(String);
+   if(item.itemListElement!=null){walk(item.itemListElement);return;}
+   if(item.text!=null){walk(item.text);return;}
+   if(item.name!=null && !type.some(t=>/HowToSection/i.test(t))){walk(item.name);return;}
+   if(item.description!=null){walk(item.description);return;}
+  }
+ };
+ walk(value);
+ return out;
+};
+const rawSteps=r.steps??r.instructions??r.recipeInstructions??r.directions;
+const parseMinutes=value=>{
+ if(value==null||value==="")return 0;
+ if(typeof value==="number")return value;
+ const s=String(value).trim();
+ if(/^\d+(\.\d+)?$/.test(s))return Number(s);
+ const m=s.match(/^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i);
+ if(m)return Math.round((Number(m[1]||0)*1440)+(Number(m[2]||0)*60)+Number(m[3]||0)+(Number(m[4]||0)/60));
+ const n=s.match(/(\d+(?:\.\d+)?)/);return n?Number(n[1]):0;
+};
+const duration=parseMinutes(r.time??r.minutes??r.totalTime??r.cookTime??r.prepTime);
+let image=r.image||r.img||r.imageUrl||"";
+if(Array.isArray(image))image=image[0]||"";
+if(image&&typeof image==="object")image=image.url||image.contentUrl||"";
+let servings=r.servings??r.recipeYield??4;
+if(Array.isArray(servings))servings=servings[0]??4;
+const servingMatch=String(servings).match(/\d+/);
+return {
+ id:"r"+Date.now()+Math.random().toString(16).slice(2,6),
+ name:String(r.name||r.title||"").trim(),
+ time:duration||30,
+ servings:Number(servingMatch?servingMatch[0]:servings)||4,
+ cat:r.cat||r.category||(Array.isArray(r.recipeCategory)?r.recipeCategory[0]:r.recipeCategory)||"Imported",
+ image:String(image||""),
+ ingredients,
+ steps:flattenSteps(rawSteps)
+};
+}
+function parseTextRecipe(raw){let lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),name=lines[0]||"Imported recipe",section="",ingredients=[],steps=[];for(let line of lines.slice(1)){let t=line.toLowerCase().replace(/[:#*]/g,"").trim();if(t==="ingredients"||t==="ingredient list"){section="ingredients";continue}if(["instructions","directions","method","steps"].includes(t)){section="steps";continue}if(section==="ingredients")ingredients.push(line.replace(/^[-*•]\s*/,""));else if(section==="steps")steps.push(line.replace(/^\d+[.)]\s*/,""))}return {id:"r"+Date.now(),name,time:30,servings:4,cat:"Imported",image:"",ingredients,steps}}
+function exportRecipes(){let blob=new Blob([JSON.stringify({recipes:data.recipes},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rooted-meals-recipes.json";a.click();URL.revokeObjectURL(url)}
+document.querySelectorAll(".nav").forEach(x=>x.addEventListener("click",()=>nav(x.dataset.page)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+loadData();
+</script>
+</body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "Rooted Meals",
+  "short_name": "Rooted Meals",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf8ef",
+  "theme_color": "#2f6b45",
+  "description": "Local recipe collection, meal planning and grocery lists."
+}

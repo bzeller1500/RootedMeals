@@ -1,0 +1,4 @@
+rooted_data.json
+rooted_data.unreadable-*.json
+server.log
+run_rooted_meals.bat
