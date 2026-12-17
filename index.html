@@ -28,10 +28,11 @@ h2{font-size:22px;margin:20px 0 12px}.row{display:flex;justify-content:space-bet
 .gitem .check{flex:1;min-width:0}.gitem .btn{margin-top:6px;text-decoration:none;display:inline-block}
 .addrow{display:flex;gap:8px;align-items:center}.addrow .field{margin:5px 0}
 details{margin:16px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
-.cardbtns{display:flex;flex-direction:column;gap:6px}.card.cooked{background:#f1f2ed}.card.cooked .thumb,.card.cooked .nm,.card.cooked .dy{opacity:.45}.card.cooked .thumb{filter:grayscale(1)}.cookedtag{color:var(--green);font-weight:750;font-size:13px;margin-top:3px}details.hist{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:10px 0}details.hist summary{cursor:pointer;padding:2px 0}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.hrow.cooked .nm{opacity:.5}.hrow .cookedtag{margin:0;white-space:nowrap}.chip.on{background:var(--green);color:#fff;border-color:var(--green)}h3.aisle{margin:18px 0 2px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}.hidcard{align-items:flex-start}.gbtns{display:flex;gap:6px;margin-top:6px;flex-shrink:0}.gitem .gbtns .btn{margin-top:0}.srv{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px 6px;margin-top:5px;max-width:100%}.sub .srv{margin-top:0}
+.cardbtns{display:flex;flex-direction:column;gap:6px}.card.cooked{background:#f1f2ed}.card.cooked .thumb,.card.cooked .nm,.card.cooked .dy{opacity:.45}.card.cooked .thumb{filter:grayscale(1)}.cookedtag{color:var(--green);font-weight:750;font-size:13px;margin-top:3px}details.hist{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:10px 0}details.hist summary{cursor:pointer;padding:2px 0}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.hrow.cooked .nm{opacity:.5}.hrow .cookedtag{margin:0;white-space:nowrap}.chip.on{background:var(--green);color:#fff;border-color:var(--green)}h3.aisle{margin:18px 0 2px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}.hidcard{align-items:flex-start}.gbtns{display:flex;gap:6px;margin-top:6px;flex-shrink:0}.gitem .gbtns .btn{margin-top:0}#netbar{position:sticky;top:0;z-index:15;background:#7a3d12;color:#fff;font-size:13px;text-align:center;padding:7px 12px}.srv{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px 6px;margin-top:5px;max-width:100%}.sub .srv{margin-top:0}
 </style>
 </head>
 <body>
+<div id="netbar" class="hidden">Offline: changes are kept on this device and sent when you reconnect.</div>
 <div class="app" id="app"><header><div class="logo">🌿 Rooted Meals</div></header><main>Loading your recipes…</main></div>
 <div class="bottom"><div id="tray" class="hidden"></div>
 <nav class="navgrid" id="nav">
@@ -55,14 +56,128 @@ function img(r){return r.image||r.img||""}
 function imgSrc(r){let s=decodeEnt(img(r));return /^(https?:|data:|\/)/i.test(s)?s:encodeURI(s)}
 const inDraft=id=>data.draft.some(x=>String(x)===String(id));
 function card(r){return `<div class="card clickable" onclick="openRecipe('${esc(r.id)}')"><img class="thumb" loading="lazy" decoding="async" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><br><small class="muted">${esc(r.time||"—")} min · ${esc(r.servings||4)} servings${ratingOf(r.id)===1?" · 👍":ratingOf(r.id)===-1?" · 👎":""}</small></div><div class="cardbtns"><button class="btn secondary small" title="Add to selected meals" onclick="event.stopPropagation();toggleSelect('${esc(r.id)}')">${inDraft(r.id)?"✓":"＋"}</button><button class="btn secondary small" onclick="event.stopPropagation();toggleFav('${esc(r.id)}')">${data.favorites.includes(r.id)?"♥":"♡"}</button></div></div>`}
-async function apiSave(){
-  clearTimeout(saveTimer);
-  try{let res=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw new Error("Server save failed");setStatus("Saved to this computer");}
-  catch(e){setStatus("Could not save to server. Keep the server running and refresh.");}
+/* ================= saving & syncing =================
+   Changes go to the server as small patches (not the whole data file) and the server merges them into whatever is
+   there now, so two phones can't wipe out each other's changes. If the server can't be reached, the changes stay on
+   this device (IndexedDB) and are sent when the connection comes back.
+   Note: recipe objects are treated as read-only. Change a recipe by replacing it, or the change won't be noticed. */
+const SET_KEYS=["favorites","checked","draft","gotten","extras","hidden","keep","hideWords","cooked"],   // lists that behave like sets
+ MAP_KEYS=["products","aisles","ratings","servings"],REPL_KEYS=["plan","planStarted"],                    // key->value maps; last writer wins
+ STATE_KEYS=[...SET_KEYS,...MAP_KEYS,...REPL_KEYS,"history"];                                            // everything except recipes
+let synced=null,rev=0,recipesRev=0,saving=false,again=false,connected=true,retryTimer=null,warnedRecipe=false;
+const jk=x=>JSON.stringify(x),clone=x=>JSON.parse(JSON.stringify(x));
+const stateOf=d=>{const s={};for(const k of STATE_KEYS)s[k]=d[k];return s};
+function snap(d){const s={recipes:d.recipes.slice()};for(const k of STATE_KEYS)s[k]=clone(d[k]);return s}
+function fixData(d){   // every field present, right shape
+ if(!Array.isArray(d.recipes))d.recipes=[];
+ for(const k of [...SET_KEYS,"history"])if(!Array.isArray(d[k]))d[k]=[];
+ for(const k of MAP_KEYS)if(!d[k]||typeof d[k]!=="object"||Array.isArray(d[k]))d[k]={};
+ if(!Array.isArray(d.plan))d.plan=[];if(typeof d.planStarted!=="string")d.planStarted="";return d}
+function defaultPlan(){if(!data.plan.length)data.plan=data.recipes.slice(0,7).map(r=>r.id)}
+function diffData(base,cur){   // what changed between two snapshots, as a patch (null if nothing)
+ const p={sets:{},maps:{},repl:{}};let any=false;
+ for(const k of SET_KEYS){const b=new Set(base[k].map(jk)),c=new Set(cur[k].map(jk)),
+  add=cur[k].filter(x=>!b.has(jk(x))),del=base[k].filter(x=>!c.has(jk(x)));if(add.length||del.length){p.sets[k]={add,del};any=true}}
+ for(const k of MAP_KEYS){const set={},del=[];
+  for(const key in cur[k])if(!(key in base[k])||jk(base[k][key])!==jk(cur[k][key]))set[key]=cur[k][key];
+  for(const key in base[k])if(!(key in cur[k]))del.push(key);
+  if(del.length||Object.keys(set).length){p.maps[k]={set,del};any=true}}
+ for(const k of REPL_KEYS)if(jk(base[k])!==jk(cur[k])){p.repl[k]=cur[k];any=true}
+ {const b=new Set(base.history.map(h=>jk(h.id))),c=new Set(cur.history.map(h=>jk(h.id))),
+  add=cur.history.filter(h=>!b.has(jk(h.id))),del=base.history.filter(h=>!c.has(jk(h.id))).map(h=>h.id);if(add.length||del.length){p.history={add,del};any=true}}
+ {const bm=new Map(base.recipes.map(r=>[jk(r.id),r])),here=new Set(),upsert=[];
+  for(const r of cur.recipes){const key=jk(r.id);here.add(key);const o=bm.get(key);if(!o||(o!==r&&jk(o)!==jk(r)))upsert.push(r)}
+  const del=base.recipes.filter(r=>!here.has(jk(r.id))).map(r=>r.id);if(upsert.length||del.length){p.recipes={upsert,del};any=true}}
+ return any?p:null}
+function applyPatch(d,p){   // same rules as apply_patch() in server.py
+ for(const k in p.sets||{}){const op=p.sets[k],gone=new Set(op.del.map(jk)),cur=d[k].filter(x=>!gone.has(jk(x))),have=new Set(cur.map(jk));
+  for(const x of op.add)if(!have.has(jk(x))){cur.push(x);have.add(jk(x))}d[k]=cur}
+ for(const k in p.maps||{}){const op=p.maps[k],m={...d[k]};for(const key of op.del)delete m[key];Object.assign(m,op.set);d[k]=m}
+ for(const k in p.repl||{})d[k]=p.repl[k];
+ if(p.history){const gone=new Set(p.history.del.map(jk)),cur=d.history.filter(h=>!gone.has(jk(h.id))),have=new Set(cur.map(h=>jk(h.id))),fresh=[];
+  for(const h of p.history.add)if(!have.has(jk(h.id))){fresh.push(h);have.add(jk(h.id))}d.history=[...fresh,...cur]}
+ if(p.recipes){const gone=new Set(p.recipes.del.map(jk)),up=new Map(p.recipes.upsert.map(r=>[jk(r.id),r])),used=new Set(),cur=[];
+  for(const r of d.recipes){const key=jk(r.id);if(gone.has(key))continue;if(up.has(key)){cur.push(up.get(key));used.add(key)}else cur.push(r)}
+  const fresh=[];for(const r of p.recipes.upsert){const key=jk(r.id);if(!used.has(key)){fresh.push(r);used.add(key)}}d.recipes=[...fresh,...cur]}
 }
-function save(){setStatus("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(apiSave,180)}
+const idb={db:null,
+ open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open("rooted-meals",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async get(k){try{const db=await this.open();return await new Promise((ok,no)=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return undefined}},
+ async set(k,v){try{const db=await this.open();await new Promise((ok,no)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){}}};
+const keepLocal=()=>idb.set("state",{state:clone(stateOf(data)),synced:synced?clone(stateOf(synced)):null,rev,recipesRev});   // survives closing the app while offline
 function setStatus(msg){let el=$("#saveStatus");if(el)el.textContent=msg}
-async function loadData(){try{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error();data=await r.json();if(!Array.isArray(data.recipes))data.recipes=[];if(!Array.isArray(data.favorites))data.favorites=[];if(!Array.isArray(data.checked))data.checked=[];if(!Array.isArray(data.draft))data.draft=[];if(!Array.isArray(data.gotten))data.gotten=[];if(!Array.isArray(data.extras))data.extras=[];if(!data.products||typeof data.products!=="object"||Array.isArray(data.products))data.products={};if(!data.aisles||typeof data.aisles!=="object"||Array.isArray(data.aisles))data.aisles={};if(!data.ratings||typeof data.ratings!=="object"||Array.isArray(data.ratings))data.ratings={};for(const k of ["hidden","keep","hideWords","cooked","history"])if(!Array.isArray(data[k]))data[k]=[];if(!Array.isArray(data.plan)||!data.plan.length)data.plan=data.recipes.slice(0,7).map(r=>r.id);if(!data.servings||typeof data.servings!=="object"||Array.isArray(data.servings))data.servings={};startRoute()}catch(e){$("#app").innerHTML='<header><div class="logo">🌿 Rooted Meals</div></header><main><div class="notice error">Cannot connect to the Rooted Meals server. Open this page from the computer running the server and make sure the server is still running.</div></main>'}}
+function setConnected(on){if(on===connected)return;connected=on;const n=$("#netbar");if(n)n.classList.toggle("hidden",on);
+ if(on){showToast("Back online");if(synced&&diffData(synced,data))flush()}else setStatus("Offline: changes are kept on this device")}
+function needOnline(){if(connected)return true;alert("You're offline. Recipes can be added, edited or deleted once you're connected again.");return false}
+const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!!$("#app")&&$("#app").contains(a)};
+async function pullRecipes(){const r=await fetch("/api/recipes",{cache:"no-store"});if(!r.ok)throw new Error("recipes");const j=await r.json();
+ data.recipes=j.recipes;recipesRev=j.recipesRev;if(synced)synced.recipes=j.recipes.slice();idb.set("recipes",{recipes:j.recipes,recipesRev:j.recipesRev})}
+function save(){setStatus(connected?"Saving…":"Offline: changes are kept on this device");keepLocal();clearTimeout(saveTimer);saveTimer=setTimeout(flush,180)}
+async function flush(){
+ clearTimeout(saveTimer);clearTimeout(retryTimer);
+ if(saving){again=true;return}
+ if(!synced)return;
+ const patch=diffData(synced,data);
+ if(!patch){setStatus(connected?"Saved to this computer":"Offline: changes are kept on this device");return}
+ saving=true;const sent=snap(data);
+ try{
+  const res=await fetch("/api/patch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseRev:rev,patch})});
+  if(res.status===400){alert("The server could not accept the last change, so this page will reload the saved data.");await idb.set("state",null);location.reload();return}
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const j=await res.json();setConnected(true);
+  if(j.merged){   // another device saved in between: take the merged result, then put back anything changed while this was in flight
+   const later=diffData(sent,data),st=fixData({recipes:[],...j.state});
+   for(const k of STATE_KEYS)data[k]=st[k];
+   const pulled=j.recipesRev!==recipesRev+(patch.recipes?1:0);
+   rev=j.rev;synced=snap(data);
+   if(pulled)await pullRecipes();else{synced.recipes=sent.recipes;recipesRev=j.recipesRev}
+   if(later){if(!pulled)delete later.recipes;applyPatch(data,later);again=true}
+   defaultPlan();keepLocal();if(!modalOpen&&!typing())rerender();
+  }else{synced=sent;rev=j.rev;recipesRev=j.recipesRev}
+  if(patch.recipes)idb.set("recipes",{recipes:data.recipes,recipesRev});
+  keepLocal();setStatus("Saved to this computer");
+ }catch(e){
+  setConnected(false);
+  if(patch.recipes&&!warnedRecipe){warnedRecipe=true;alert("Couldn't reach the server, so that recipe change hasn't been saved yet. It will be sent when you're back online. Keep this page open until then.")}
+  retryTimer=setTimeout(flush,8000);
+ }finally{saving=false;if(again){again=false;flush()}}
+}
+async function poll(){   // notice changes made on other devices
+ if(document.hidden||saving||!synced)return;
+ if(diffData(synced,data)){flush();return}
+ try{
+  const r=await fetch("/api/rev",{cache:"no-store"});if(!r.ok)throw new Error();const j=await r.json();setConnected(true);
+  if(j.rev===rev&&j.recipesRev===recipesRev)return;
+  if(modalOpen||typing())return;   // don't redraw under someone's fingers; try again next time
+  const s=await fetch("/api/state",{cache:"no-store"});if(!s.ok)throw new Error();const st=fixData({recipes:[],...await s.json()});
+  if(saving||diffData(synced,data))return;   // changed while fetching: the next save merges it
+  for(const k of STATE_KEYS)data[k]=st[k];rev=st.rev;
+  if(j.recipesRev!==recipesRev)await pullRecipes();
+  synced=snap(data);defaultPlan();keepLocal();rerender();
+ }catch(e){setConnected(false)}
+}
+async function loadData(){
+ const local=await idb.get("state");let ready=false,replayed=false;
+ try{
+  const r=await fetch("/api/data",{cache:"no-store"});if(!r.ok)throw new Error();
+  const d=fixData(await r.json());rev=d.rev|0;recipesRev=d.recipesRev|0;delete d.rev;delete d.recipesRev;data=d;connected=true;
+  synced=snap(data);
+  if(local&&local.synced&&local.state){   // changes made while offline last time: put them on top of what the server has now
+   const p=diffData(fixData({recipes:[],...clone(local.synced)}),fixData({recipes:[],...clone(local.state)}));if(p){applyPatch(data,p);replayed=true}}
+  defaultPlan();idb.set("recipes",{recipes:data.recipes,recipesRev});keepLocal();ready=true;
+ }catch(e){
+  const rc=await idb.get("recipes");   // no server: start from the copy kept on this device
+  if(rc&&local&&local.state){
+   data=fixData({...clone(local.state),recipes:rc.recipes});rev=local.rev|0;recipesRev=rc.recipesRev|0;
+   synced={...fixData({recipes:[],...clone(local.synced||local.state)}),recipes:rc.recipes.slice()};connected=false;
+   const n=$("#netbar");if(n)n.classList.remove("hidden");ready=true}
+ }
+ if(ready){startRoute();if(replayed){showToast("Synced changes made while offline");flush()}}
+ else $("#app").innerHTML='<header><div class="logo">🌿 Rooted Meals</div></header><main><div class="notice error">Cannot connect to the Rooted Meals server. Open this page from the computer running the server and make sure the server is still running.</div></main>';
+}
+setInterval(poll,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+window.addEventListener("online",()=>{flush();poll()});window.addEventListener("offline",()=>setConnected(false));
 /* ================= back button: every page and popup gets its own browser-history entry =================
    Pages live at #/plan, #/grocery ...; an open recipe at #/plan/recipe/<id>. Back closes a popup first,
    then returns to the previous page, instead of leaving the site. */
@@ -516,10 +631,10 @@ function removeFromPlan(id){data.plan=data.plan.filter(x=>String(x)!==String(id)
 function showAddRecipe(){recipeForm()}
 function editRecipe(id){let r=recipe(id);if(r)recipeForm(r)}
 function recipeForm(r={}){let editing=!!r.id;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${editing?"Edit recipe":"Add a recipe"}</h2><p class="muted">Recipes are saved on the computer running your server and shared with devices on your home network.</p>${editing||!PHOTO_ENABLED?"":PHOTO_BLOCK}<form id="recipeForm" onsubmit="submitRecipe(event,'${esc(r.id||"")}')"><label class="field-label">Recipe name *</label><input class="field" name="name" required value="${esc(r.name||"")}" placeholder="e.g. Grandma's lasagna"><div class="field-grid"><div><label class="field-label">Prep/cook time (minutes)</label><input class="field" type="number" name="time" min="0" value="${esc(r.time||30)}"></div><div><label class="field-label">Servings</label><input class="field" type="number" name="servings" min="1" value="${esc(r.servings||4)}"></div></div><label class="field-label">Category</label><input class="field" name="cat" value="${esc(r.cat||"Family Favorite")}" placeholder="Quick, vegetarian, dessert…"><label class="field-label">Image URL (optional)</label><input class="field" name="image" type="text" value="${esc(img(r))}" placeholder="https://… or images/photo.jpg"><label class="field-label">Ingredients * (one per line)</label><textarea class="field" name="ingredients" rows="6" required placeholder="2 cups flour&#10;1 tsp salt">${esc((r.ingredients||[]).join("\n"))}</textarea><label class="field-label">Instructions * (one step per line)</label><textarea class="field" name="steps" rows="6" required placeholder="Preheat oven…&#10;Mix ingredients…">${esc((r.steps||[]).join("\n"))}</textarea><button class="btn" style="width:100%;margin-top:10px" type="submit">${editing?"Save changes":"Save recipe"}</button></form>`;showModal(editing?"edit":"add",r.id)}
-function submitRecipe(e,id){e.preventDefault();let f=new FormData(e.target);let r={id:id?recipe(id).id:("r"+Date.now()),name:f.get("name").trim(),time:Number(f.get("time")||0),servings:Number(f.get("servings")||4),cat:f.get("cat").trim()||"Homemade",image:f.get("image").trim(),ingredients:f.get("ingredients").split("\n").map(x=>x.trim()).filter(Boolean),steps:f.get("steps").split("\n").map(x=>x.trim()).filter(Boolean)};if(id){data.recipes=data.recipes.map(x=>String(x.id)===String(id)?r:x)}else data.recipes.unshift(r);save();nav("recipes")}
-function deleteRecipe(id){if(!confirm("Delete this recipe? This cannot be undone."))return;data.recipes=data.recipes.filter(r=>String(r.id)!==String(id));data.favorites=data.favorites.filter(x=>String(x)!==String(id));data.plan=data.plan.filter(x=>String(x)!==String(id));data.draft=data.draft.filter(x=>String(x)!==String(id));pruneServings();save();nav("recipes")}
+function submitRecipe(e,id){e.preventDefault();if(!needOnline())return;let f=new FormData(e.target);let r={id:id?recipe(id).id:("r"+Date.now()),name:f.get("name").trim(),time:Number(f.get("time")||0),servings:Number(f.get("servings")||4),cat:f.get("cat").trim()||"Homemade",image:f.get("image").trim(),ingredients:f.get("ingredients").split("\n").map(x=>x.trim()).filter(Boolean),steps:f.get("steps").split("\n").map(x=>x.trim()).filter(Boolean)};if(id){data.recipes=data.recipes.map(x=>String(x.id)===String(id)?r:x)}else data.recipes.unshift(r);save();nav("recipes")}
+function deleteRecipe(id){if(!needOnline()||!confirm("Delete this recipe? This cannot be undone."))return;data.recipes=data.recipes.filter(r=>String(r.id)!==String(id));data.favorites=data.favorites.filter(x=>String(x)!==String(id));data.plan=data.plan.filter(x=>String(x)!==String(id));data.draft=data.draft.filter(x=>String(x)!==String(id));pruneServings();save();nav("recipes")}
 function showImport(){ $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>Import recipes</h2><p>Upload a JSON recipe file or a plain-text file. JSON can be a single recipe object, an array of recipes, or an object with a <code>recipes</code> array.</p><input class="field" type="file" id="importFile" accept=".json,.txt,.md,text/plain,application/json"><div class="notice">Text import format: first line is the recipe name. Use headings <b>Ingredients</b> and <b>Instructions</b>, with one item or step per line. You can also add recipes manually.</div><button class="btn" style="width:100%" onclick="importFile()">Import selected file</button>`;showModal("import")}
-async function importFile(){let file=$("#importFile").files[0];if(!file){alert("Choose a file first.");return}try{let raw=await file.text(), parsed;if(file.name.toLowerCase().endsWith(".json")){parsed=JSON.parse(raw);let list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);list=list.map(normalizeImported).filter(r=>r.name);if(!list.length)throw new Error("No recipes found in this JSON file.");let count=0;for(let r of list){if(!r.id)r.id="r"+Date.now()+"-"+(++count);else r.id="r"+Date.now()+"-"+(++count);data.recipes.unshift(r)}}else{let r=parseTextRecipe(raw);if(!r.name)throw new Error("Could not find a recipe name.");data.recipes.unshift(r)}save();nav("recipes");alert("Recipe import complete.")}catch(e){alert("Could not import file: "+e.message)}}
+async function importFile(){if(!needOnline())return;let file=$("#importFile").files[0];if(!file){alert("Choose a file first.");return}try{let raw=await file.text(), parsed;if(file.name.toLowerCase().endsWith(".json")){parsed=JSON.parse(raw);let list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);list=list.map(normalizeImported).filter(r=>r.name);if(!list.length)throw new Error("No recipes found in this JSON file.");let count=0;for(let r of list){if(!r.id)r.id="r"+Date.now()+"-"+(++count);else r.id="r"+Date.now()+"-"+(++count);data.recipes.unshift(r)}}else{let r=parseTextRecipe(raw);if(!r.name)throw new Error("Could not find a recipe name.");data.recipes.unshift(r)}save();nav("recipes");alert("Recipe import complete.")}catch(e){alert("Could not import file: "+e.message)}}
 /* ================= add a recipe from a photo =================
    The text is read on this device with Tesseract.js (downloaded from a CDN the first time it is used),
    then sorted into name / ingredients / steps and put in the Add recipe form for you to check. */

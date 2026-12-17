@@ -56,6 +56,14 @@ Right-click `Install Auto Start.bat` and choose **Run as administrator**. This m
 
 Every page and every popup (recipe, add/edit form, import, product link) has its own entry in the browser's history, so the Back button on a phone or browser closes the popup first and then returns to the previous page, instead of leaving the app. Pages also have their own web addresses (such as `…/#/grocery`), so a reload comes back to the same place.
 
+## Using it on more than one device
+
+Several phones or computers can use the same server at the same time (for example, one person adds to the grocery list while another checks things off in the store). Each device sends only what it changed, and the server merges the changes, so one device can't wipe out another's. Other devices pick up changes within about 15 seconds, or right away when you switch back to the app.
+
+**If the connection drops** (for example, weak signal in the store) the page you already have open keeps working. Check-offs, extras and plan changes are kept on the device, a banner says you're offline, and everything is sent when the connection returns. Adding, editing, deleting or importing recipes needs a connection.
+
+**Limit:** closing the page and opening it again while offline only works if the browser treats the address as secure (`https://…` or `localhost`). A plain `http://192.168…` address can't do that. Keep the page open in the store, or serve the app over HTTPS (for example with Tailscale's HTTPS option). Only people you trust should be able to reach the server, because there is no login.
+
 ## Adding recipes
 
 Tap **＋ Add recipe**, or use **Import file** (on the Entrées and All dishes tabs).
