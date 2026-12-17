@@ -40,8 +40,9 @@ Right-click `Install Auto Start.bat` and choose **Run as administrator**. This m
 - **Hidden** dishes stay out of your lists and random plans. Under the Hidden tab you can also hide every dish containing an ingredient (for example "mushrooms").
 
 **Meal Plan** shows the current plan. Tap ✓ on a meal when you've cooked it, × to remove it, or **Random** for a week of entrées weighted toward what you like. Starting a new plan saves the old one automatically.
+- **Servings:** each meal has its own picker (2, 4, 6 or 8 servings; recipes start at their own size, normally 4). Changing it rescales the ingredients in the recipe and in the grocery list. The same picker is in the recipe popup. Sizes you choose are saved with the plan, so **Use this plan again** in History brings them back.
 
-**Grocery** builds a shopping list from the plan and combines duplicates ("1 cucumber" + "2 cucumbers" becomes "3 cucumbers", and "1/2 cup" + "1 cup" becomes "1 1/2 cups"). Items are grouped by aisle, in the order you'd walk through a kitchen: spices, canned, dry goods, oils & sauces, dairy, meat, produce, bread, frozen.
+**Grocery** builds a shopping list from the plan and combines duplicates ("1 cucumber" + "2 cucumbers" becomes "3 cucumbers", and "1/2 cup" + "1 cup" becomes "1 1/2 cups"). Quantities follow each meal's serving size, and amounts are tidied into natural units (for example 6 tsp becomes 2 tbsp). Items are grouped by aisle, in the order you'd walk through a kitchen: spices, canned, dry goods, oils & sauces, dairy, meat, produce, bread, frozen.
 - Tick items off as you shop. Checked items move to a "Checked off / in cart" section and can be restored.
 - **🛒** opens a Walmart search for the item. With **Shopping mode** on, tapping it also checks the item off.
 - **⋯** lets you move an item to a different aisle and save the exact Walmart product link, so 🛒 opens that product next time.
@@ -50,6 +51,10 @@ Right-click `Install Auto Start.bat` and choose **Run as administrator**. This m
 **History** keeps every past plan, with which meals were cooked. **Use this plan again** restores one.
 
 **Favorites** lists everything you've hearted.
+
+## Back button
+
+Every page and every popup (recipe, add/edit form, import, product link) has its own entry in the browser's history, so the Back button on a phone or browser closes the popup first and then returns to the previous page, instead of leaving the app. Pages also have their own web addresses (such as `…/#/grocery`), so a reload comes back to the same place.
 
 ## Adding recipes
 
@@ -75,7 +80,7 @@ Text files: the first line is the recipe name, then an `Ingredients` heading fol
 
 ## Your data
 
-- Everything lives in **`rooted_data.json`** in this folder: recipes, favorites, ratings, plans, history, hidden dishes and saved Walmart links. It's created the first time the app runs, from `starter_recipes.json`, and every change is saved to it immediately. Phones and computers all see the same data.
+- Everything lives in **`rooted_data.json`** in this folder: recipes, favorites, ratings, plans, serving sizes, history, hidden dishes and saved Walmart links. It's created the first time the app runs, from `starter_recipes.json`, and every change is saved to it immediately. Phones and computers all see the same data.
 - **Back up** by copying `rooted_data.json` (and the `images` folder if you've added pictures). The **Export backup** button saves only your recipes, not plans, ratings or history.
 - **Move to another computer:** copy this whole folder, including `rooted_data.json`, and start it there.
 - **Start over:** stop the app, delete `rooted_data.json`, and start it again. You'll get the starter recipes with no history.

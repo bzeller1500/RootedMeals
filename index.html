@@ -28,7 +28,7 @@ h2{font-size:22px;margin:20px 0 12px}.row{display:flex;justify-content:space-bet
 .gitem .check{flex:1;min-width:0}.gitem .btn{margin-top:6px;text-decoration:none;display:inline-block}
 .addrow{display:flex;gap:8px;align-items:center}.addrow .field{margin:5px 0}
 details{margin:16px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
-.cardbtns{display:flex;flex-direction:column;gap:6px}.card.cooked{background:#f1f2ed}.card.cooked .thumb,.card.cooked .nm,.card.cooked .dy{opacity:.45}.card.cooked .thumb{filter:grayscale(1)}.cookedtag{color:var(--green);font-weight:750;font-size:13px;margin-top:3px}details.hist{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:10px 0}details.hist summary{cursor:pointer;padding:2px 0}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.hrow.cooked .nm{opacity:.5}.hrow .cookedtag{margin:0;white-space:nowrap}.chip.on{background:var(--green);color:#fff;border-color:var(--green)}h3.aisle{margin:18px 0 2px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}.hidcard{align-items:flex-start}.gbtns{display:flex;gap:6px;margin-top:6px;flex-shrink:0}.gitem .gbtns .btn{margin-top:0}
+.cardbtns{display:flex;flex-direction:column;gap:6px}.card.cooked{background:#f1f2ed}.card.cooked .thumb,.card.cooked .nm,.card.cooked .dy{opacity:.45}.card.cooked .thumb{filter:grayscale(1)}.cookedtag{color:var(--green);font-weight:750;font-size:13px;margin-top:3px}details.hist{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:10px 0}details.hist summary{cursor:pointer;padding:2px 0}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.hrow.cooked .nm{opacity:.5}.hrow .cookedtag{margin:0;white-space:nowrap}.chip.on{background:var(--green);color:#fff;border-color:var(--green)}h3.aisle{margin:18px 0 2px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}.hidcard{align-items:flex-start}.gbtns{display:flex;gap:6px;margin-top:6px;flex-shrink:0}.gitem .gbtns .btn{margin-top:0}.srv{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px 6px;margin-top:5px;max-width:100%}.sub .srv{margin-top:0}
 </style>
 </head>
 <body>
@@ -46,7 +46,7 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
 <script>
 const $=s=>document.querySelector(s);
-let data={recipes:[],favorites:[],checked:[],plan:[],draft:[],gotten:[],extras:[],products:{},aisles:{},hidden:[],keep:[],hideWords:[],cooked:[],history:[],planStarted:"",ratings:{}}, currentPage="home", saveTimer=null, searchQ="", trayOpen=true, gItems=[], gotOpen=false, toastTimer=null;
+let data={recipes:[],favorites:[],checked:[],plan:[],draft:[],gotten:[],extras:[],products:{},aisles:{},hidden:[],keep:[],hideWords:[],cooked:[],history:[],planStarted:"",ratings:{},servings:{}}, currentPage="home", saveTimer=null, searchQ="", trayOpen=true, gItems=[], gotOpen=false, toastTimer=null;
 const ENT=document.createElement("textarea");
 function decodeEnt(s){s=String(s??"");if(s.indexOf("&")<0)return s;ENT.innerHTML=s;return ENT.value}
 const esc=s=>decodeEnt(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,8 +62,49 @@ async function apiSave(){
 }
 function save(){setStatus("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(apiSave,180)}
 function setStatus(msg){let el=$("#saveStatus");if(el)el.textContent=msg}
-async function loadData(){try{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error();data=await r.json();if(!Array.isArray(data.recipes))data.recipes=[];if(!Array.isArray(data.favorites))data.favorites=[];if(!Array.isArray(data.checked))data.checked=[];if(!Array.isArray(data.draft))data.draft=[];if(!Array.isArray(data.gotten))data.gotten=[];if(!Array.isArray(data.extras))data.extras=[];if(!data.products||typeof data.products!=="object"||Array.isArray(data.products))data.products={};if(!data.aisles||typeof data.aisles!=="object"||Array.isArray(data.aisles))data.aisles={};if(!data.ratings||typeof data.ratings!=="object"||Array.isArray(data.ratings))data.ratings={};for(const k of ["hidden","keep","hideWords","cooked","history"])if(!Array.isArray(data[k]))data[k]=[];if(!Array.isArray(data.plan)||!data.plan.length)data.plan=data.recipes.slice(0,7).map(r=>r.id);render("home")}catch(e){$("#app").innerHTML='<header><div class="logo">🌿 Rooted Meals</div></header><main><div class="notice error">Cannot connect to the Rooted Meals server. Open this page from the computer running the server and make sure the server is still running.</div></main>'}}
-function nav(page){currentPage=page;document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));render(page)}
+async function loadData(){try{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error();data=await r.json();if(!Array.isArray(data.recipes))data.recipes=[];if(!Array.isArray(data.favorites))data.favorites=[];if(!Array.isArray(data.checked))data.checked=[];if(!Array.isArray(data.draft))data.draft=[];if(!Array.isArray(data.gotten))data.gotten=[];if(!Array.isArray(data.extras))data.extras=[];if(!data.products||typeof data.products!=="object"||Array.isArray(data.products))data.products={};if(!data.aisles||typeof data.aisles!=="object"||Array.isArray(data.aisles))data.aisles={};if(!data.ratings||typeof data.ratings!=="object"||Array.isArray(data.ratings))data.ratings={};for(const k of ["hidden","keep","hideWords","cooked","history"])if(!Array.isArray(data[k]))data[k]=[];if(!Array.isArray(data.plan)||!data.plan.length)data.plan=data.recipes.slice(0,7).map(r=>r.id);if(!data.servings||typeof data.servings!=="object"||Array.isArray(data.servings))data.servings={};startRoute()}catch(e){$("#app").innerHTML='<header><div class="logo">🌿 Rooted Meals</div></header><main><div class="notice error">Cannot connect to the Rooted Meals server. Open this page from the computer running the server and make sure the server is still running.</div></main>'}}
+/* ================= back button: every page and popup gets its own browser-history entry =================
+   Pages live at #/plan, #/grocery ...; an open recipe at #/plan/recipe/<id>. Back closes a popup first,
+   then returns to the previous page, instead of leaving the site. */
+const PAGES=["home","plan","grocery","favorites","recipes","history"];
+let modalOpen=false;
+const hashFor=st=>"#/"+st.page+(st.modal?"/"+st.modal+(st.key?"/"+encodeURIComponent(st.key):""):"");
+function hist(how,st){try{history[how](st,"",hashFor(st))}catch(e){}}
+function routeFromHash(){const p=(location.hash||"").replace(/^#\/?/,"").split("/").filter(Boolean),page=PAGES.includes(p[0])?p[0]:"home";
+ return p[1]==="recipe"&&p[2]?{page,modal:"recipe",key:decodeURIComponent(p[2])}:{page}}
+function hideModalUI(){modalOpen=false;$("#modal").style.display="none"}
+function showModal(kind,key,quiet){
+ if(!quiet){const st={page:currentPage,modal:kind};if(key!=null&&key!=="")st.key=String(key);hist(modalOpen?"replaceState":"pushState",st)}   // popup -> popup replaces; page -> popup adds
+ modalOpen=true;$("#modal").style.display="flex"}
+function closeModal(){if(!modalOpen)return;hideModalUI();if(history.state&&history.state.modal)history.back()}
+function nav(page){
+ const prev=currentPage,wasModal=modalOpen;
+ if(wasModal)hideModalUI();
+ else try{history.replaceState({...history.state,y:window.scrollY,rv:{...recipeView}},"")}catch(e){}   // remember where we were on this page
+ currentPage=page;render(page);
+ const st={page};if(page==="recipes")st.rv={...recipeView};
+ if(wasModal&&page===prev)history.back();                            // popup just closed: drop its entry, no duplicate page
+ else hist(wasModal||page===prev?"replaceState":"pushState",st);
+ if(page!==prev)window.scrollTo(0,0);
+}
+function applyRoute(st){   // Back / Forward pressed
+ const page=PAGES.includes(st.page)?st.page:"home";
+ if(page!==currentPage){if(modalOpen)hideModalUI();currentPage=page;if(page==="recipes"&&st.rv)recipeView={...st.rv};render(page);window.scrollTo(0,st.y||0)}
+ const r=st.modal==="recipe"?recipe(st.key):null;
+ if(r)openRecipe(r.id,true);
+ else{if(modalOpen)hideModalUI();if(st.modal)hist("replaceState",{page})}   // a popup that can't be rebuilt (e.g. an edit form)
+}
+function startRoute(){   // first render, also after a reload or when opened from a #/... link
+ const had=history.state&&history.state.page,st=had?history.state:routeFromHash();
+ currentPage=PAGES.includes(st.page)?st.page:"home";
+ if(currentPage==="recipes"&&st.rv)recipeView={...st.rv};
+ const r=st.modal==="recipe"?recipe(st.key):null;
+ if(!had||(st.modal&&!r))hist("replaceState",{page:currentPage});
+ render(currentPage);window.scrollTo(0,st.y||0);
+ if(r)openRecipe(r.id,!!had);   // reload keeps its entry; a fresh link gets one so Back closes the popup
+}
+window.addEventListener("popstate",e=>applyRoute(e.state||routeFromHash()));
+try{history.scrollRestoration="manual"}catch(e){}
 /* ================= grocery consolidation =================
    "1 cucumber" + "2 cucumbers" -> "3 cucumbers"; "1/2 cup milk" + "1 cup milk" -> "1 1/2 cups milk" */
 const FRACS={"¼":"1/4","½":"1/2","¾":"3/4","⅓":"1/3","⅔":"2/3","⅛":"1/8","⅜":"3/8","⅝":"5/8","⅞":"7/8","⅕":"1/5","⅙":"1/6"};
@@ -137,10 +178,53 @@ function itemText(it){
 }
 const walmartUrl=it=>"https://www.walmart.com/search?q="+encodeURIComponent(it.name);
 function planItems(){
- const lines=[];data.plan.forEach(id=>{const r=recipe(id);if(r)(r.ingredients||[]).forEach(l=>lines.push([l,decodeEnt(r.name)]))});
+ const lines=[];data.plan.forEach(id=>{const r=recipe(id);if(r){const f=scaleOf(r);(r.ingredients||[]).forEach(l=>lines.push([scaleLine(l,f),decodeEnt(r.name)]))}});
  return consolidate(lines,(data.extras||[]).map(l=>[l,"Added by me"]));
 }
 function lineKey(l){const it=consolidate([l])[0];return it&&it.key}
+
+/* ================= serving sizes (set per meal; they feed the grocery list) ================= */
+const baseServings=r=>Number(r.servings)||4;
+let viewSrv={};   // sizes picked while only browsing a recipe that is not in the plan or selection
+const tracked=id=>data.plan.some(x=>String(x)===String(id))||inDraft(id);
+function servingsOf(r){const v=Number(tracked(r.id)?data.servings[String(r.id)]:viewSrv[String(r.id)]);return v>0?v:baseServings(r)}
+const scaleOf=r=>servingsOf(r)/baseServings(r);
+function pruneServings(){for(const k of Object.keys(data.servings))if(!tracked(k))delete data.servings[k]}
+function dropPlanServings(){data.plan.forEach(id=>{if(!inDraft(id))delete data.servings[String(id)]})}   // call just before the plan is replaced
+function setServings(id,n){const r=recipe(id);if(!r)return;n=Number(n);const k=String(r.id),store=tracked(r.id)?data.servings:viewSrv;
+ if(n>0&&n!==baseServings(r))store[k]=n;else delete store[k];
+ if(store===data.servings)save();rerender()}
+function servingsSelect(r,inModal){const id=esc(r.id),cur=servingsOf(r),opts=[...new Set([2,4,6,8,baseServings(r),cur])].sort((a,b)=>a-b);
+ return `<select class="srv" aria-label="Servings" onclick="event.stopPropagation()" onchange="setServings('${id}',this.value)${inModal?`;openRecipe('${id}')`:""}">${opts.map(n=>`<option value="${n}"${n===cur?" selected":""}>${n} servings</option>`).join("")}</select>`}
+const cleanQ=(q,dens)=>dens.some(d=>Math.abs(q*d-Math.round(q*d))<.02);
+function tidyUnit(q,u){   // q is in unit u; returns [quantity, unit word] in the most natural kitchen unit
+ const base=q*u.factor;
+ switch(u.family){
+  case"vol":{if(base>=12&&cleanQ(base/48,[2,3,4]))return[base/48,"cup"];if(base>=3&&cleanQ(base/3,[2]))return[base/3,"tbsp"];return[base,"tsp"]}
+  case"wt":return base>=16&&cleanQ(base/16,[2,4])?[base/16,"lb"]:[base,"oz"];
+  case"g":return base>=1000&&cleanQ(base/1000,[2,4])?[base/1000,"kg"]:[base,"g"];
+  case"ml":return base>=1000&&cleanQ(base/1000,[2,4])?[base/1000,"l"]:[base,"ml"];
+ }
+ return[q,u.canon]}
+function flipPlural(text,toPlural){   // "medium red onion, chopped" -> "medium red onions, chopped"
+ const i=text.search(/[,(]/),head=i<0?text:text.slice(0,i),tail=i<0?"":text.slice(i),m=/^(.*?)([A-Za-z][A-Za-z'-]*)(\s*)$/.exec(head);
+ if(!m)return text;const w=m[2],low=w.toLowerCase();let nw=w;
+ if(toPlural){if(!/(s|ss|us|is)$/.test(low))nw=pluralize(low)}else if(/s$/.test(low))nw=singularize(low);
+ if(nw!==w&&/[A-Z]/.test(w[0]))nw=nw[0].toUpperCase()+nw.slice(1);
+ return m[1]+nw+m[3]+tail}
+function scaleLine(line,f){   // "2 cups rice" x 1.5 -> "3 cups rice"; lines with no amount ("salt") are left alone
+ if(!f||f===1)return line;
+ const s=decodeEnt(String(line)).trim(),m=QTY_RE.exec(s);
+ if(!m||(!/\s$/.test(m[0])&&m[0].length<s.length))return s;          // "salt", or "2-inch piece": nothing to scale
+ const lo=toNum(m[1]),hi=m[2]?parseFloat(m[2]):0;let rest=s.slice(m[0].length);
+ if(!(lo>0))return s;
+ if(hi)return fmtQty(lo*f)+"-"+fmtQty(hi*f)+" "+rest;
+ let size="";const pm=/^\([^)]*\)\s*/.exec(rest);if(pm){size=pm[0];rest=rest.slice(pm[0].length)}
+ rest=rest.replace(/^fl\.?\s*oz\b\.?/i,"fl_oz");
+ const sp=rest.indexOf(" "),first=sp<0?rest:rest.slice(0,sp),after=sp<0?"":" "+rest.slice(sp+1),key=first.toLowerCase().replace(/\.+$/,""),u=UNITS[key];
+ if(u&&/^count:/.test(u.family)){const q=lo*f,sing=singularize(key);return fmtQty(q)+" "+size+(q>1?pluralUnit(sing):sing)+after}
+ if(u){const[q,w]=tidyUnit(lo*f,u);return fmtQty(q)+" "+size+(w==="cup"&&q>1?"cups":w)+after}
+ const q=lo*f;return fmtQty(q)+" "+size+((lo>1)!==(q>1)?flipPlural(rest,q>1):rest)}
 
 /* ================= organizing: cuisines, quick meals, aisles ================= */
 const CUISINES=[
@@ -263,7 +347,7 @@ const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 function greet(){const h=new Date().getHours();return h<12?"Good morning!":h<18?"Good afternoon!":"Good evening!"}
 const isCooked=id=>(data.cooked||[]).some(x=>String(x)===String(id));
 function weekCard(r,i,full){const id=esc(r.id),c=isCooked(r.id);
- return `<div class="card clickable ${c?"cooked":""}" onclick="openRecipe('${id}')"><div class="dy" style="width:45px;text-align:center"><b>${DAYS[i%7]}</b></div><img class="thumb" loading="lazy" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><div class="nm"><b>${esc(r.name)}</b><br><small class="muted">${esc(r.time||"—")} min</small></div>${c?'<div class="cookedtag">✓ Cooked</div>':""}</div><div class="cardbtns"><button class="btn ${c?"":"secondary "}small" title="${c?"Cooked — tap to undo":"Mark as cooked"}" onclick="event.stopPropagation();toggleCooked('${id}')">✓</button>${full?`<button class="btn secondary small" onclick="event.stopPropagation();removeFromPlan('${id}')">×</button>`:""}</div></div>`}
+ return `<div class="card clickable ${c?"cooked":""}" onclick="openRecipe('${id}')"><div class="dy" style="width:45px;text-align:center"><b>${DAYS[i%7]}</b></div><img class="thumb" loading="lazy" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><div class="nm"><b>${esc(r.name)}</b><br><small class="muted">${esc(r.time||"—")} min${full?"":" · "+servingsOf(r)+" servings"}</small></div>${full?servingsSelect(r):""}${c?'<div class="cookedtag">✓ Cooked</div>':""}</div><div class="cardbtns"><button class="btn ${c?"":"secondary "}small" title="${c?"Cooked — tap to undo":"Mark as cooked"}" onclick="event.stopPropagation();toggleCooked('${id}')">✓</button>${full?`<button class="btn secondary small" onclick="event.stopPropagation();removeFromPlan('${id}')">×</button>`:""}</div></div>`}
 function weekSub(week){if(!week.length)return"Here's what's on the menu this week.";const n=week.filter(r=>isCooked(r.id)).length;return n===week.length?(n===1?"Meal cooked 🎉":"All "+n+" meals cooked 🎉"):n+" of "+week.length+" meals cooked"}
 function toggleCooked(id){const r=recipe(id);if(!r)return;data.cooked=isCooked(r.id)?data.cooked.filter(x=>String(x)!==String(r.id)):[...data.cooked,r.id];save();rerender()}
 let homePick=[];
@@ -303,8 +387,8 @@ function archivePlan(){
  const meals=data.plan.filter(id=>recipe(id));if(!meals.length)return;
  const last=data.history[0],started=data.planStarted||"";
  if(last&&JSON.stringify(last.meals)===JSON.stringify(meals)&&last.started===started)return;
- const names={};meals.forEach(id=>names[id]=decodeEnt(recipe(id).name));
- data.history.unshift({id:"p"+Date.now(),started,ended:new Date().toISOString(),meals,cooked:data.cooked.filter(id=>meals.includes(id)),names});
+ const names={},servings={};meals.forEach(id=>{names[id]=decodeEnt(recipe(id).name);const v=data.servings[String(id)];if(v)servings[String(id)]=v});
+ data.history.unshift({id:"p"+Date.now(),started,ended:new Date().toISOString(),meals,cooked:data.cooked.filter(id=>meals.includes(id)),names,servings});
 }
 function fmtDay(iso){const d=new Date(iso);if(isNaN(d))return"";const o={month:"short",day:"numeric"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString(undefined,o)}
 function histLabel(p){const a=fmtDay(p.started),b=fmtDay(p.ended);return a&&a!==b?a+" – "+b:(a||"Plan ended "+b)}
@@ -314,7 +398,7 @@ function historyCard(p){
 }
 function reusePlan(pid){const p=data.history.find(x=>x.id===pid);if(!p)return;
  const meals=p.meals.filter(id=>recipe(id));if(!meals.length){alert("The recipes in this plan have been deleted.");return}
- archivePlan();data.plan=meals;data.cooked=[];data.gotten=[];data.planStarted=new Date().toISOString();save();nav("plan");showToast("Plan restored — nothing cooked yet")}
+ archivePlan();dropPlanServings();data.plan=meals;Object.assign(data.servings,p.servings||{});pruneServings();data.cooked=[];data.gotten=[];data.planStarted=new Date().toISOString();save();nav("plan");showToast("Plan restored — nothing cooked yet")}
 function deleteHistory(pid){if(!confirm("Delete this saved meal plan?"))return;data.history=data.history.filter(x=>x.id!==pid);save();render("history")}
 function rerender(){const y=window.scrollY;render(currentPage);window.scrollTo(0,y)}
 function filterRecipes(q){searchQ=q;recipeView.limit=60;renderRecipeList()}
@@ -389,12 +473,13 @@ function renderTray(){
  el.innerHTML=`<div class="trayhead" onclick="trayOpen=!trayOpen;renderTray()"><b>🍽️ Selected meals (${ids.length})</b><span>${trayOpen?"▾ hide":"▴ show"}</span></div>${trayOpen?`<div class="trayitems">${ids.map(id=>`<div class="trayitem"><span>${esc(recipe(id).name)}</span><button class="btn secondary small" onclick="toggleSelect('${esc(id)}')">✕</button></div>`).join("")}</div>`:""}<div class="trayacts"><button class="btn" onclick="generateFromSelection()">✨ Generate meal plan</button><button class="btn secondary" onclick="clearSelection()">Clear</button></div>`;
 }
 function showToast(msg){const t=$("#toast");t.textContent=msg;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200)}
-function toggleSelect(id){const r=recipe(id);if(!r)return;const has=inDraft(r.id);data.draft=has?data.draft.filter(x=>String(x)!==String(r.id)):[...data.draft,r.id];save();rerender();showToast(has?"Removed from selected meals":"Added to selected meals")}
-function clearSelection(){data.draft=[];save();rerender()}
+function toggleSelect(id){const r=recipe(id);if(!r)return;const has=inDraft(r.id),k=String(r.id);if(!has&&viewSrv[k]){data.servings[k]=viewSrv[k];delete viewSrv[k]}   // keep a size picked while browsing
+ data.draft=has?data.draft.filter(x=>String(x)!==String(r.id)):[...data.draft,r.id];pruneServings();save();rerender();showToast(has?"Removed from selected meals":"Added to selected meals")}
+function clearSelection(){data.draft=[];pruneServings();save();rerender()}
 function generateFromSelection(){
  const ids=data.draft.filter(id=>recipe(id));if(!ids.length)return;
  const gotten=new Set(data.gotten);data.extras=(data.extras||[]).filter(l=>!gotten.has(lineKey(l)));   // drop extras you already bought
- archivePlan();data.plan=ids.map(id=>recipe(id).id);data.draft=[];data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan");
+ archivePlan();dropPlanServings();data.plan=ids.map(id=>recipe(id).id);data.draft=[];pruneServings();data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan");
  showToast(`Meal plan ready — ${planItems().length} grocery items`);
 }
 
@@ -410,7 +495,7 @@ function groupedRows(left,row){
 }
 function productSheet(i){const it=gItems[i];if(!it)return;const saved=prod(it),cur=aisleOf(it);
  $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${esc(it.name)}</h2><label class="field-label">Show this item under</label><select class="field" id="aisleSel">${AISLES.map(a=>`<option value="${a.id}" ${a.id===cur?"selected":""}>${esc(a.label)}</option>`).join("")}</select><p class="muted"><b>Walmart product</b>: save the exact product you buy, and 🛒 will open it directly next time.</p><ol style="padding-left:20px;line-height:1.5"><li>Open Walmart and pick the product.</li><li>Tap <b>Share</b> → <b>Copy link</b>.</li><li>Come back here and paste it below.</li></ol><a class="btn secondary" style="display:block;text-align:center;text-decoration:none" href="${esc(walmartUrl(it))}" target="_blank" rel="noopener">🔍 Open Walmart search</a><label class="field-label">Walmart product link</label><input class="field" id="prodUrl" inputmode="url" autocomplete="off" placeholder="Paste link here" value="${esc(saved)}"><div class="actions"><button class="btn" onclick="saveProduct(${i})">Save</button>${saved?`<button class="btn danger" onclick="clearProduct(${i})">Remove link</button>`:""}</div>`;
- $("#modal").style.display="flex"}
+ showModal("item")}
 function saveProduct(i){const it=gItems[i];if(!it)return;let v=($("#prodUrl").value||"").trim();const m=v.match(/https?:\/\/\S+/);if(m)v=m[0];
  if(v&&!/^https?:\/\/([\w-]+\.)*(walmart\.com|walmrt\.us)(\/|$)/i.test(v)){alert("That doesn't look like a Walmart link (walmart.com or walmrt.us). In the Walmart app use Share, then Copy link.");return}
  if(v)data.products[it.name]=v;else delete data.products[it.name];
@@ -423,19 +508,91 @@ function restoreItem(i){const it=gItems[i];if(!it)return;data.gotten=data.gotten
 function restoreAll(){data.gotten=[];save();rerender()}
 function addExtra(e){e.preventDefault();const v=$("#extraInput").value.trim();if(!v)return;data.extras.push(v);save();rerender();const el=$("#extraInput");if(el)el.focus()}
 function copyGrocery(){let text=planItems().filter(i=>!data.gotten.includes(i.key)).map(itemText).join("\n");if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert("Grocery list copied."),()=>prompt("Copy your grocery list:",text));else prompt("Copy your grocery list:",text)}
-function openRecipe(id){let r=recipe(id);if(!r)return;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><img class="hero" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><h2>${esc(r.name)}</h2><div class="sub">⏱ ${esc(r.time||"—")} min · 👨‍🍳 ${esc(r.servings||4)} servings · <span class="pill">${esc(r.cat||"Homemade")}</span></div><div class="actions"><button class="btn ${ratingOf(r.id)===1?"":"secondary"}" onclick="rate('${esc(r.id)}',1);openRecipe('${esc(r.id)}')">👍 ${ratingOf(r.id)===1?"Liked":"Like"}</button><button class="btn ${ratingOf(r.id)===-1?"danger":"secondary"}" onclick="rate('${esc(r.id)}',-1);openRecipe('${esc(r.id)}')">👎 ${ratingOf(r.id)===-1?"Disliked":"Dislike"}</button></div><div class="actions"><button class="btn secondary" onclick="toggleFav('${esc(r.id)}');openRecipe('${esc(r.id)}')">${data.favorites.includes(r.id)?"♥ Remove favorite":"♡ Add to favorites"}</button><button class="btn secondary" onclick="toggleSelect('${esc(r.id)}');closeModal()">${inDraft(r.id)?"✓ Selected · remove":"＋ Add to meal plan"}</button><button class="btn secondary" onclick="toggleHide('${esc(r.id)}')">${isHidden(r)?"👁 Show this dish again":"🙈 Hide this dish"}</button>${data.plan.some(x=>String(x)===String(r.id))?`<button class="btn secondary" onclick="toggleCooked('${esc(r.id)}');openRecipe('${esc(r.id)}')">${isCooked(r.id)?"↩ Not cooked yet":"✓ Mark as cooked"}</button>`:""}</div><h3>Ingredients</h3>${(r.ingredients||[]).map(x=>`<div class="check"><span class="muted">•</span><span>${esc(x)}</span></div>`).join("")}<h3>Instructions</h3>${(r.steps||[]).map((x,i)=>`<div class="step"><b>${i+1}</b><span>${esc(x)}</span></div>`).join("")}<div class="actions"><button class="btn secondary" onclick="editRecipe('${esc(r.id)}')">Edit recipe</button><button class="btn danger" onclick="deleteRecipe('${esc(r.id)}')">Delete</button></div>`;$("#modal").style.display="flex"}
-function closeModal(){$("#modal").style.display="none"}
+function openRecipe(id,quiet){let r=recipe(id);if(!r)return;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><img class="hero" src="${esc(imgSrc(r))}" onerror="this.style.visibility='hidden'"><h2>${esc(r.name)}</h2><div class="sub">⏱ ${esc(r.time||"—")} min · 👨‍🍳 ${servingsSelect(r,true)} · <span class="pill">${esc(r.cat||"Homemade")}</span></div><div class="actions"><button class="btn ${ratingOf(r.id)===1?"":"secondary"}" onclick="rate('${esc(r.id)}',1);openRecipe('${esc(r.id)}')">👍 ${ratingOf(r.id)===1?"Liked":"Like"}</button><button class="btn ${ratingOf(r.id)===-1?"danger":"secondary"}" onclick="rate('${esc(r.id)}',-1);openRecipe('${esc(r.id)}')">👎 ${ratingOf(r.id)===-1?"Disliked":"Dislike"}</button></div><div class="actions"><button class="btn secondary" onclick="toggleFav('${esc(r.id)}');openRecipe('${esc(r.id)}')">${data.favorites.includes(r.id)?"♥ Remove favorite":"♡ Add to favorites"}</button><button class="btn secondary" onclick="toggleSelect('${esc(r.id)}');closeModal()">${inDraft(r.id)?"✓ Selected · remove":"＋ Add to meal plan"}</button><button class="btn secondary" onclick="toggleHide('${esc(r.id)}')">${isHidden(r)?"👁 Show this dish again":"🙈 Hide this dish"}</button>${data.plan.some(x=>String(x)===String(r.id))?`<button class="btn secondary" onclick="toggleCooked('${esc(r.id)}');openRecipe('${esc(r.id)}')">${isCooked(r.id)?"↩ Not cooked yet":"✓ Mark as cooked"}</button>`:""}</div><h3>Ingredients</h3>${scaleOf(r)!==1?`<div class="muted" style="font-size:13px;margin-bottom:4px">Amounts adjusted from ${baseServings(r)} to ${servingsOf(r)} servings</div>`:""}${(r.ingredients||[]).map(x=>`<div class="check"><span class="muted">•</span><span>${esc(scaleLine(x,scaleOf(r)))}</span></div>`).join("")}<h3>Instructions</h3>${(r.steps||[]).map((x,i)=>`<div class="step"><b>${i+1}</b><span>${esc(x)}</span></div>`).join("")}<div class="actions"><button class="btn secondary" onclick="editRecipe('${esc(r.id)}')">Edit recipe</button><button class="btn danger" onclick="deleteRecipe('${esc(r.id)}')">Delete</button></div>`;showModal("recipe",r.id,quiet)}
 function toggleFav(id){let r=recipe(id);if(!r)return;data.favorites=data.favorites.includes(r.id)?data.favorites.filter(x=>x!==r.id):[...data.favorites,r.id];save();render(currentPage)}
 function toggleCheck(x){data.checked=data.checked.includes(x)?data.checked.filter(i=>i!==x):[...data.checked,x];save();if(currentPage==="grocery")render("grocery")}
-function randomPlan(){let pool=weightedPick(visibleRecipes().filter(isEntree),7);archivePlan();data.plan=pool.slice(0,7).map(r=>r.id);data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan")}
-function removeFromPlan(id){data.plan=data.plan.filter(x=>String(x)!==String(id));data.cooked=data.cooked.filter(x=>String(x)!==String(id));save();render("plan")}
+function randomPlan(){let pool=weightedPick(visibleRecipes().filter(isEntree),7);archivePlan();dropPlanServings();data.plan=pool.slice(0,7).map(r=>r.id);pruneServings();data.gotten=[];data.cooked=[];data.planStarted=new Date().toISOString();save();nav("plan")}
+function removeFromPlan(id){data.plan=data.plan.filter(x=>String(x)!==String(id));data.cooked=data.cooked.filter(x=>String(x)!==String(id));pruneServings();save();render("plan")}
 function showAddRecipe(){recipeForm()}
 function editRecipe(id){let r=recipe(id);if(r)recipeForm(r)}
-function recipeForm(r={}){let editing=!!r.id;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${editing?"Edit recipe":"Add a recipe"}</h2><p class="muted">Recipes are saved on the computer running your server and shared with devices on your home network.</p><form id="recipeForm" onsubmit="submitRecipe(event,'${esc(r.id||"")}')"><label class="field-label">Recipe name *</label><input class="field" name="name" required value="${esc(r.name||"")}" placeholder="e.g. Grandma's lasagna"><div class="field-grid"><div><label class="field-label">Prep/cook time (minutes)</label><input class="field" type="number" name="time" min="0" value="${esc(r.time||30)}"></div><div><label class="field-label">Servings</label><input class="field" type="number" name="servings" min="1" value="${esc(r.servings||4)}"></div></div><label class="field-label">Category</label><input class="field" name="cat" value="${esc(r.cat||"Family Favorite")}" placeholder="Quick, vegetarian, dessert…"><label class="field-label">Image URL (optional)</label><input class="field" name="image" type="text" value="${esc(img(r))}" placeholder="https://… or images/photo.jpg"><label class="field-label">Ingredients * (one per line)</label><textarea class="field" name="ingredients" rows="6" required placeholder="2 cups flour&#10;1 tsp salt">${esc((r.ingredients||[]).join("\n"))}</textarea><label class="field-label">Instructions * (one step per line)</label><textarea class="field" name="steps" rows="6" required placeholder="Preheat oven…&#10;Mix ingredients…">${esc((r.steps||[]).join("\n"))}</textarea><button class="btn" style="width:100%;margin-top:10px" type="submit">${editing?"Save changes":"Save recipe"}</button></form>`;$("#modal").style.display="flex"}
-function submitRecipe(e,id){e.preventDefault();let f=new FormData(e.target);let r={id:id?recipe(id).id:("r"+Date.now()),name:f.get("name").trim(),time:Number(f.get("time")||0),servings:Number(f.get("servings")||4),cat:f.get("cat").trim()||"Homemade",image:f.get("image").trim(),ingredients:f.get("ingredients").split("\n").map(x=>x.trim()).filter(Boolean),steps:f.get("steps").split("\n").map(x=>x.trim()).filter(Boolean)};if(id){data.recipes=data.recipes.map(x=>String(x.id)===String(id)?r:x)}else data.recipes.unshift(r);save();closeModal();nav("recipes")}
-function deleteRecipe(id){if(!confirm("Delete this recipe? This cannot be undone."))return;data.recipes=data.recipes.filter(r=>String(r.id)!==String(id));data.favorites=data.favorites.filter(x=>String(x)!==String(id));data.plan=data.plan.filter(x=>String(x)!==String(id));data.draft=data.draft.filter(x=>String(x)!==String(id));save();closeModal();nav("recipes")}
-function showImport(){ $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>Import recipes</h2><p>Upload a JSON recipe file or a plain-text file. JSON can be a single recipe object, an array of recipes, or an object with a <code>recipes</code> array.</p><input class="field" type="file" id="importFile" accept=".json,.txt,.md,text/plain,application/json"><div class="notice">Text import format: first line is the recipe name. Use headings <b>Ingredients</b> and <b>Instructions</b>, with one item or step per line. You can also add recipes manually.</div><button class="btn" style="width:100%" onclick="importFile()">Import selected file</button>`;$("#modal").style.display="flex"}
-async function importFile(){let file=$("#importFile").files[0];if(!file){alert("Choose a file first.");return}try{let raw=await file.text(), parsed;if(file.name.toLowerCase().endsWith(".json")){parsed=JSON.parse(raw);let list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);list=list.map(normalizeImported).filter(r=>r.name);if(!list.length)throw new Error("No recipes found in this JSON file.");let count=0;for(let r of list){if(!r.id)r.id="r"+Date.now()+"-"+(++count);else r.id="r"+Date.now()+"-"+(++count);data.recipes.unshift(r)}}else{let r=parseTextRecipe(raw);if(!r.name)throw new Error("Could not find a recipe name.");data.recipes.unshift(r)}save();closeModal();nav("recipes");alert("Recipe import complete.")}catch(e){alert("Could not import file: "+e.message)}}
+function recipeForm(r={}){let editing=!!r.id;$("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>${editing?"Edit recipe":"Add a recipe"}</h2><p class="muted">Recipes are saved on the computer running your server and shared with devices on your home network.</p>${editing||!PHOTO_ENABLED?"":PHOTO_BLOCK}<form id="recipeForm" onsubmit="submitRecipe(event,'${esc(r.id||"")}')"><label class="field-label">Recipe name *</label><input class="field" name="name" required value="${esc(r.name||"")}" placeholder="e.g. Grandma's lasagna"><div class="field-grid"><div><label class="field-label">Prep/cook time (minutes)</label><input class="field" type="number" name="time" min="0" value="${esc(r.time||30)}"></div><div><label class="field-label">Servings</label><input class="field" type="number" name="servings" min="1" value="${esc(r.servings||4)}"></div></div><label class="field-label">Category</label><input class="field" name="cat" value="${esc(r.cat||"Family Favorite")}" placeholder="Quick, vegetarian, dessert…"><label class="field-label">Image URL (optional)</label><input class="field" name="image" type="text" value="${esc(img(r))}" placeholder="https://… or images/photo.jpg"><label class="field-label">Ingredients * (one per line)</label><textarea class="field" name="ingredients" rows="6" required placeholder="2 cups flour&#10;1 tsp salt">${esc((r.ingredients||[]).join("\n"))}</textarea><label class="field-label">Instructions * (one step per line)</label><textarea class="field" name="steps" rows="6" required placeholder="Preheat oven…&#10;Mix ingredients…">${esc((r.steps||[]).join("\n"))}</textarea><button class="btn" style="width:100%;margin-top:10px" type="submit">${editing?"Save changes":"Save recipe"}</button></form>`;showModal(editing?"edit":"add",r.id)}
+function submitRecipe(e,id){e.preventDefault();let f=new FormData(e.target);let r={id:id?recipe(id).id:("r"+Date.now()),name:f.get("name").trim(),time:Number(f.get("time")||0),servings:Number(f.get("servings")||4),cat:f.get("cat").trim()||"Homemade",image:f.get("image").trim(),ingredients:f.get("ingredients").split("\n").map(x=>x.trim()).filter(Boolean),steps:f.get("steps").split("\n").map(x=>x.trim()).filter(Boolean)};if(id){data.recipes=data.recipes.map(x=>String(x.id)===String(id)?r:x)}else data.recipes.unshift(r);save();nav("recipes")}
+function deleteRecipe(id){if(!confirm("Delete this recipe? This cannot be undone."))return;data.recipes=data.recipes.filter(r=>String(r.id)!==String(id));data.favorites=data.favorites.filter(x=>String(x)!==String(id));data.plan=data.plan.filter(x=>String(x)!==String(id));data.draft=data.draft.filter(x=>String(x)!==String(id));pruneServings();save();nav("recipes")}
+function showImport(){ $("#sheet").innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>Import recipes</h2><p>Upload a JSON recipe file or a plain-text file. JSON can be a single recipe object, an array of recipes, or an object with a <code>recipes</code> array.</p><input class="field" type="file" id="importFile" accept=".json,.txt,.md,text/plain,application/json"><div class="notice">Text import format: first line is the recipe name. Use headings <b>Ingredients</b> and <b>Instructions</b>, with one item or step per line. You can also add recipes manually.</div><button class="btn" style="width:100%" onclick="importFile()">Import selected file</button>`;showModal("import")}
+async function importFile(){let file=$("#importFile").files[0];if(!file){alert("Choose a file first.");return}try{let raw=await file.text(), parsed;if(file.name.toLowerCase().endsWith(".json")){parsed=JSON.parse(raw);let list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);list=list.map(normalizeImported).filter(r=>r.name);if(!list.length)throw new Error("No recipes found in this JSON file.");let count=0;for(let r of list){if(!r.id)r.id="r"+Date.now()+"-"+(++count);else r.id="r"+Date.now()+"-"+(++count);data.recipes.unshift(r)}}else{let r=parseTextRecipe(raw);if(!r.name)throw new Error("Could not find a recipe name.");data.recipes.unshift(r)}save();nav("recipes");alert("Recipe import complete.")}catch(e){alert("Could not import file: "+e.message)}}
+/* ================= add a recipe from a photo =================
+   The text is read on this device with Tesseract.js (downloaded from a CDN the first time it is used),
+   then sorted into name / ingredients / steps and put in the Add recipe form for you to check. */
+const PHOTO_ENABLED=false;   // the photo buttons are switched off until reading photos works better
+const OCR_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+let ocrLoading=null;
+function loadOcr(){if(window.Tesseract)return Promise.resolve();
+ return ocrLoading||(ocrLoading=new Promise((ok,no)=>{const s=document.createElement("script");s.src=OCR_URL;s.onload=ok;
+  s.onerror=()=>{ocrLoading=null;s.remove();no(new Error("Could not download the text reader. Reading a photo needs an internet connection the first time."))};document.head.appendChild(s)}))}
+async function photoToCanvas(file){   // shrink big phone photos and boost contrast so the text is easier to read
+ let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error("Could not open that image."));im.src=URL.createObjectURL(file)})}
+ const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,k=Math.min(1,2200/Math.max(w0,h0)),c=document.createElement("canvas");
+ c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+ const x=c.getContext("2d");x.drawImage(bmp,0,0,c.width,c.height);
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data;
+ for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(.299*d[i]+.587*d[i+1]+.114*d[i+2]-128)*1.3+128));d[i]=d[i+1]=d[i+2]=g}
+ x.putImageData(im,0,0);return c}
+const H_ING=/^(?:[il1|]ngredients?|ingredient list|what you(?:'|’)?ll need|you(?:'|’)?ll need)\b[\s:.\-–—]*$/i;
+const H_STEP=/^(?:instructions?|directions?|method|preparation|procedure|steps?|how to make(?: it)?)\b[\s:.\-–—]*$/i;
+const R_META=/\b(serves|servings?|makes|yields?|prep|cook|total|time|calories|minutes?|mins?|hours?)\b/i;
+const STEPSTART=/^(?:step\s*)?\d{1,2}\s*[.,):]\s+/i;   // "1." (photos often misread the dot as a comma)
+function minutesIn(s){let m=0,hit=false;
+ s.replace(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/gi,(_,n)=>{m+=n*60;hit=true});s.replace(/(\d+)\s*(?:minutes?|mins?|m)\b/gi,(_,n)=>{m+=+n;hit=true});return hit?Math.round(m):0}
+function mergeSteps(lines){   // a photo breaks paragraphs at the page width; glue them back into steps
+ const out=[],wrap=.75*Math.max(0,...lines.map(l=>l.length));let lastLen=0;
+ for(const l of lines){const prev=out[out.length-1];
+  if(!out.length||STEPSTART.test(l)||(/[.!?:)”"]$/.test(prev)&&/^[A-Z“"]/.test(l)&&lastLen<wrap))out.push(l.replace(STEPSTART,""));   // a short line that ends a sentence ends the step
+  else if(/\w-$/.test(prev)&&/^[a-z]/.test(l))out[out.length-1]=prev.slice(0,-1)+l;   // "mari-" + "nate"
+  else out[out.length-1]+=" "+l;
+  lastLen=l.length}
+ return out.filter(s=>s.length>2)}
+function parsePhotoText(raw){
+ const fixQty=l=>l.replace(/^[Il|](?=\s*\/\s*\d)/,"1").replace(/^[Il|](?=\s+(?:cups?|tsp|tbsp|teaspoons?|tablespoons?|lbs?|pounds?|oz|ounces?|cans?|cloves?|large|medium|small|pinch)\b)/i,"1");
+ const lines=String(raw||"").replace(/[\u200b\u00ad]/g,"").split(/\r?\n/)
+  .map(l=>l.replace(/\s+/g," ").replace(/^[\s•·●○■□▪►»*~=_|\\\/\-–—]+(?=\S)/,"").replace(/^[.,;:]+\s+/,"").trim())
+  .filter(l=>(l.match(/[A-Za-z0-9]/g)||[]).length>=3);   // drops specks and stray marks such as "BR" or "."
+ const iIng=lines.findIndex(l=>H_ING.test(l)),iStep=lines.findIndex((l,i)=>H_STEP.test(l)&&i!==iIng);
+ const first=Math.min(...[iIng,iStep].filter(i=>i>=0).concat([lines.length]));
+ let ingLines=[],stepLines=[];
+ if(iIng>=0){const end=iStep>iIng?iStep:(iStep>=0&&iStep<iIng?lines.length:lines.length);ingLines=lines.slice(iIng+1,end)}
+ if(iStep>=0){const end=iIng>iStep?iIng:lines.length;stepLines=lines.slice(iStep+1,end)}
+ if(iIng<0&&iStep<0){   // no headings: lines that start with an amount are ingredients, longer sentences are steps
+  const isIng=l=>QTY_RE.test(l)&&l.length<90;
+  ingLines=lines.filter(isIng);stepLines=lines.filter(l=>!isIng(l)&&l.length>=25)}
+ else if(iIng>=0&&iStep<0){   // ingredients heading only: split where the amounts stop
+  const k=ingLines.findIndex((l,i)=>i>2&&!QTY_RE.test(l)&&l.length>=40);if(k>0){stepLines=ingLines.slice(k);ingLines=ingLines.slice(0,k)}}
+ const head=lines.slice(0,iIng<0&&iStep<0?8:first);
+ let name=head.find(l=>/[A-Za-z]{3}/.test(l)&&!R_META.test(l)&&!QTY_RE.test(l))||"";
+ if(name&&name===name.toUpperCase())name=name.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
+ let servings=0,tTotal=0,tParts=0,tAny=0;
+ for(const l of head){   // times and servings live in the heading area, never in the steps
+  const sm=/\b(?:serves|servings?)\s*[:\-]?\s*(\d{1,2})\b/i.exec(l)||/\bmakes\s*(\d{1,2})\s*(?:servings?|portions?|people)\b/i.exec(l)||/\b(\d{1,2})\s+servings?\b/i.exec(l);if(sm&&!servings)servings=+sm[1];
+  if(/\b(total|ready in)\b/i.test(l))tTotal=tTotal||minutesIn(l);
+  else if(/\b(prep|cook|bake|chill|rest)\b/i.test(l))tParts+=minutesIn(l);
+  else if(/\btime\b/i.test(l))tAny=tAny||minutesIn(l)}
+ const ingredients=ingLines.map(fixQty).filter(l=>l.length>=2&&!/^\d+$/.test(l));
+ return {name,time:tTotal||tParts||tAny||0,servings,ingredients,steps:mergeSteps(stepLines)}}
+function fillRecipeForm(rec){const f=$("#recipeForm");if(!f)return;const set=(n,v)=>{const el=f.querySelector(`[name=${n}]`);if(el&&v)el.value=v};
+ set("name",rec.name);set("time",rec.time);set("servings",rec.servings);set("ingredients",rec.ingredients.join("\n"));set("steps",rec.steps.join("\n"))}
+async function readPhoto(input){
+ const file=input.files&&input.files[0];input.value="";if(!file||!$("#recipeForm"))return;
+ const say=(m,err)=>{const el=$("#photoStatus");if(el){el.textContent=m;el.style.color=err?"var(--red)":""}};
+ try{
+  say("Preparing the photo…");const canvas=await photoToCanvas(file);
+  say("Loading the text reader… (the first time can take a minute)");await loadOcr();
+  const worker=await Tesseract.createWorker("eng",1,{logger:m=>{if(m&&m.status==="recognizing text")say("Reading the text… "+Math.round((m.progress||0)*100)+"%")}});
+  let text="";try{const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.92));text=(await worker.recognize(blob)).data.text}finally{try{await worker.terminate()}catch(e){}}
+  if(!$("#recipeForm"))return;   // the form was closed while reading
+  const rec=parsePhotoText(text);
+  if(!rec.ingredients.length&&!rec.steps.length){say("I couldn't find a recipe in that photo. Try again with the page flat, well lit and filling the frame.",true);return}
+  fillRecipeForm(rec);say("Done. Please check the name, amounts and steps below before saving. Photos can misread numbers.")
+ }catch(e){say((e&&e.message)||"Could not read that photo.",true)}}
+const PHOTO_BLOCK=`<div class="notice" style="margin-top:0"><b>Have the recipe on paper?</b><div class="actions" style="margin:8px 0 0"><label class="btn secondary small" style="text-align:center">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden onchange="readPhoto(this)"></label><label class="btn secondary small" style="text-align:center">🖼 Choose photo<input type="file" accept="image/*" hidden onchange="readPhoto(this)"></label></div><div id="photoStatus" class="muted" style="font-size:13px;margin-top:6px">Reads the text on this device and fills in the form below for you to check.</div></div>`;
 function normalizeImported(r){
 if(!r||typeof r!=="object")return {};
 const asList=v=>v==null?[]:(Array.isArray(v)?v:[v]);
